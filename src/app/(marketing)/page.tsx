@@ -1,3 +1,4 @@
+import { DomainSections } from "@/components/home/DomainSections";
 import { FactStrip } from "@/components/home/FactStrip";
 import { FinderSection } from "@/components/home/FinderSection";
 import { Hero } from "@/components/home/Hero";
@@ -14,6 +15,7 @@ export default function HomePage() {
       <Hero />
       <FactStrip />
       <FinderSection />
+      <DomainSections />
     </>
   );
 }
