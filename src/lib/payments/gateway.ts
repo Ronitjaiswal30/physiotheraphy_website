@@ -32,4 +32,12 @@ export interface PaymentGateway {
   }): Promise<GatewayOrder>;
   fetchPayment(paymentId: string): Promise<GatewayPayment>;
   fetchOrderPayments(orderId: string): Promise<GatewayPayment[]>;
+  createRefund(params: { paymentId: string; amountPaise: number; receipt: string; notes: Record<string, string> }): Promise<GatewayRefund>;
+}
+
+export interface GatewayRefund {
+  id: string;
+  paymentId: string;
+  amountPaise: number;
+  status: "pending" | "processed" | "failed";
 }

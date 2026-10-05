@@ -8,7 +8,8 @@ import { getDb } from "@/lib/db/client";
 import { leads } from "@/lib/db/schema";
 import { LEAD_STATUSES } from "@/lib/domain/states";
 
-import { setLeadStatus } from "../../actions";
+import { setLeadStatus } from "@/app/admin/actions";
+import { NotesReveal } from "@/app/admin/NotesReveal";
 
 export const metadata = { title: "Leads" };
 
@@ -16,7 +17,7 @@ const WINDOWS: Record<string, string> = { MORNING: "Morning", AFTERNOON: "Aftern
 
 /**
  * Call-back requests (interim home flow + unserved areas). Notes stay encrypted
- * here; a logged "view notes" action is part of roadmap Step 14.
+ * until staff reveal them; each reveal is audit-logged.
  */
 export default async function AdminLeads() {
   await requireStaff();
@@ -46,8 +47,8 @@ export default async function AdminLeads() {
                   {l.conditionSlug && ` · ${getCondition(l.conditionSlug)?.name ?? l.conditionSlug}`}
                   {l.preferredDate && ` · prefers ${l.preferredDate}`}
                   {l.preferredWindow && ` (${WINDOWS[l.preferredWindow] ?? l.preferredWindow})`}
-                  {l.notesEncrypted && " · has notes"}
                 </p>
+                {l.notesEncrypted && <NotesReveal entity="lead" id={l.id} />}
                 <p className="text-sm text-secondary">
                   Received {formatIstDate(l.createdAt)}, {formatIstTime(l.createdAt)}
                 </p>

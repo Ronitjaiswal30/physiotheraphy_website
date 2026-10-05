@@ -1,8 +1,10 @@
 # CORE — Implementation Status
 
-> **Updated:** 2026-10-05 · **Milestone reached:** *CORE has a secure technical foundation capable of supporting real booking and Razorpay TEST payments.*
-> **Next milestone:** complete booking/payment workflow verified end-to-end with real Razorpay TEST keys, then the public website.
-> Source of truth for design and architecture remains the nine planning documents in `docs/`.
+> **Updated:** 2026-10-05
+> **Milestone 1 — transactional foundation:** ✅ committed as `7857405` (`feat: transactional foundation`).
+> **Milestone 2 — real Razorpay TEST + staging verification:** ⚠️ **IN PROGRESS / BLOCKED on credentials.** Code and local verification are complete; real Razorpay, webhook and Supabase checks are **NOT RUN** (see §11 and [TRANSACTIONAL_VERIFICATION.md](TRANSACTIONAL_VERIFICATION.md)).
+> **Stop condition:** visual / 3D work stays blocked until the §11 gates pass.
+> Source of truth for design and architecture remains the planning documents in `docs/`.
 
 ---
 
@@ -229,3 +231,50 @@ npm run db:seed:dev               # migrations + reference data + DEV-ONLY fixtu
 npm run dev                       # http://localhost:3000  ·  /book  ·  /admin
 npm run verify                    # typecheck, lint, literal + route + schema checks, tests
 ```
+
+---
+
+## 11. Milestone 2 — Real Razorpay TEST + staging verification
+
+### 11.1 Results
+
+| Item | Result |
+|---|---|
+| Credentials present | ❌ Razorpay TEST key id / secret / webhook secret, Supabase DB URL / URL / anon key — **all missing** (presence-only check; no values printed) |
+| **Razorpay TEST result** | ❌ **NOT RUN** — no TEST keys. Logic verified against the fake gateway and by API/E2E (server-quoted ₹250, client override ignored, order per booking) |
+| **Webhook result** | ❌ **NOT RUN** against Razorpay — no webhook secret or public URL. Signature/dedupe/out-of-order/unknown-event handling verified with signed fixtures |
+| **Supabase staging result** | ❌ **NOT RUN** — no Supabase project. RLS deny-all verified on PGlite only |
+| **Admin result** | ✅ Built + tested: booking detail, physiotherapist roster and assignment (with overlap warning and session record), complete / no-show / resolve review / cancel through the state machine, re-check with Razorpay, audited notes reveal. Staff auth: dev-login path ✅ (E2E); Supabase + TOTP MFA path built but NOT RUN |
+| **Refund result** | ✅ Mechanism built + tested (fake gateway): full, partial, ceiling, one-in-flight idempotency, gateway failure → `FAILED` + retry, webhook race (matched via `notes.refund_id`). Gated by `REFUNDS_ENABLED` (default **off in production**: refund policy P-4 unresolved). NOT RUN against Razorpay |
+| **E2E result** | ✅ Playwright, Chromium mobile (Pixel 7) + desktop: **20 passed, 2 skipped** (the real-Razorpay Checkout tests skip until keys exist) |
+| Home physiotherapy | ✅ Unchanged: serviceability → call-back → admin lead; no payment path (E2E-verified) |
+
+### 11.2 Final verification run (2026-10-05)
+
+| Check | Result |
+|---|---|
+| Typecheck | ✅ 0 errors |
+| Lint | ✅ 0 problems |
+| Unit + database + security + integration tests | ✅ **91 / 91** (9 files) |
+| Browser E2E | ✅ 20 passed · 2 skipped (need Razorpay TEST keys) |
+| Production build | ✅ 0 warnings |
+| Route validation | ✅ 23 implemented routes, all canonical |
+| Schema validation | ✅ `drizzle-kit check` |
+| Literal guard | ✅ 116 files |
+| Client-bundle secret scan | ✅ 7 probe secret values absent; no server modules; no 3D code |
+
+### 11.3 Added in this milestone
+- `src/lib/payments/refunds.ts`, gateway `createRefund` (Razorpay adapter + fake), webhook refund matching by `notes.refund_id`, unknown-event logging.
+- `src/lib/admin/operations.ts`, `src/lib/admin/roster.ts`.
+- `src/app/admin/booking-actions.ts`, `src/app/admin/NotesReveal.tsx`.
+- Pages `/admin/bookings/[id]` and `/admin/physiotherapists` (both canonical).
+- Env `REFUNDS_ENABLED`.
+- Tests: `tests/integration/admin-operations.test.ts`, plus `tests/e2e/*` (Playwright), `playwright.config.ts` and `scripts/e2e-server.mjs` (fresh dev-fixture DB per run).
+
+### 11.4 Remaining blockers (all require the project team, not code)
+1. **Razorpay TEST account:** key id, secret, webhook secret.
+2. **Public HTTPS URL** for webhooks: a staging deploy or a tunnel.
+3. **Supabase staging project:** pooled DB URL, project URL, anon key, plus one staff user in Supabase Auth.
+4. A staging deploy target (Vercel project) with the staging env vars set.
+
+When these exist, run the runbooks in [TRANSACTIONAL_VERIFICATION.md](TRANSACTIONAL_VERIFICATION.md) §3–§6 and record the evidence. Only when every §9 gate there passes may visual implementation start.

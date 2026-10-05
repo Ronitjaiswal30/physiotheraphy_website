@@ -45,3 +45,8 @@ next-env.d.ts
 
 # local embedded database (PGlite)
 /.data/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

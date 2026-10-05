@@ -65,6 +65,12 @@ export const serverEnvSchema = z
       .enum(ONLINE_CONSULTATION_DELIVERY_METHODS)
       .default("UNCONFIGURED"),
 
+    /**
+     * Refund action gate. The cancellation/refund policy is unresolved (BUSINESS_RULES P-4),
+     * so refunds default OFF in production and ON in development/staging (TEST mode).
+     */
+    REFUNDS_ENABLED: z.enum(["true", "false"]).optional(),
+
     HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
     CHECKOUT_TIMEOUT_SECONDS: z.coerce.number().int().min(120).max(1800).default(600),
   })
@@ -134,6 +140,7 @@ export const serverEnvSchema = z
     webhooksConfigured: Boolean(env.RAZORPAY_WEBHOOK_SECRET),
     supabaseAuthConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
     devAdminLoginEnabled: env.APP_ENV === "development" && Boolean(env.ADMIN_DEV_PASSWORD),
+    refundsEnabled: env.REFUNDS_ENABLED ? env.REFUNDS_ENABLED === "true" : env.APP_ENV !== "production",
     /** Payment mode is TEST in every environment of this build. */
     paymentMode: "test" as const,
   }));

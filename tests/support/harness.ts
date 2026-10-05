@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { DomainContext } from "@/lib/booking/context";
 import { createDb, migrateDb, type DbHandle } from "@/lib/db/core";
 import { availabilityTemplates, serviceAreas, slots } from "@/lib/db/schema";
-import type { GatewayOrder, GatewayPayment, PaymentGateway } from "@/lib/payments/gateway";
+import type { GatewayOrder, GatewayPayment, GatewayRefund, PaymentGateway } from "@/lib/payments/gateway";
 import { seedReferenceData } from "@/lib/db/seed";
 
 export const TEST_KEY_ID = "rzp_test_harness";
@@ -21,7 +21,16 @@ export class FakeGateway implements PaymentGateway {
   orders = new Map<string, GatewayOrder>();
   payments = new Map<string, GatewayPayment>();
   failFetch = false;
+  failRefund = false;
+  refundStatus: GatewayRefund["status"] = "pending";
+  refunds: { paymentId: string; amountPaise: number; notes: Record<string, string> }[] = [];
   private n = 0;
+
+  async createRefund(params: { paymentId: string; amountPaise: number; receipt: string; notes: Record<string, string> }): Promise<GatewayRefund> {
+    if (this.failRefund) throw new Error("refund rejected");
+    this.refunds.push({ paymentId: params.paymentId, amountPaise: params.amountPaise, notes: params.notes });
+    return { id: `rfnd_fake_${++this.n}`, paymentId: params.paymentId, amountPaise: params.amountPaise, status: this.refundStatus };
+  }
 
   async createOrder(params: { amountPaise: number; currency: "INR"; receipt: string }): Promise<GatewayOrder> {
     const order = { id: `order_fake_${++this.n}`, amountPaise: params.amountPaise, currency: params.currency, receipt: params.receipt, status: "created" };
@@ -84,6 +93,7 @@ export async function createHarness(options: { appEnv?: DomainContext["appEnv"] 
     razorpayKeyId: TEST_KEY_ID,
     razorpayKeySecret: TEST_KEY_SECRET,
     razorpayWebhookSecret: TEST_WEBHOOK_SECRET,
+    refundsEnabled: true,
   };
   return { handle, ctx, gateway, clock, close: () => handle.close() };
 }

@@ -21,7 +21,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/db-migrate.mts",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/db-seed.mts",
     "db:seed:dev": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/db-seed-dev.mts",
-    "verify": "npm run typecheck && npm run lint && npm run check:literals && npm run check:routes && npm run db:check && npm test"
+    "verify": "npm run typecheck && npm run lint && npm run check:literals && npm run check:routes && npm run db:check && npm test",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -44,6 +45,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.5",
     "@types/react": "^19",

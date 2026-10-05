@@ -2,7 +2,7 @@ import "server-only";
 
 import Razorpay from "razorpay";
 
-import type { GatewayPayment, GatewayPaymentStatus, PaymentGateway } from "./gateway";
+import type { GatewayPayment, GatewayPaymentStatus, GatewayRefund, PaymentGateway } from "./gateway";
 
 /**
  * Razorpay adapter (Node SDK). TEST MODE ONLY in this build — the env schema
@@ -50,6 +50,10 @@ export function createRazorpayGateway(keyId: string, keySecret: string): Payment
     async fetchOrderPayments(orderId) {
       const result = await client.orders.fetchPayments(orderId);
       return result.items.map(toPayment);
+    },
+    async createRefund({ paymentId, amountPaise, receipt, notes }): Promise<GatewayRefund> {
+      const refund = await client.payments.refund(paymentId, { amount: amountPaise, speed: "normal", receipt, notes });
+      return { id: refund.id, paymentId: refund.payment_id, amountPaise: Number(refund.amount), status: refund.status };
     },
   };
 }

@@ -344,6 +344,7 @@ Full schema, constraints and state machines: [BOOKING_PAYMENT_ARCHITECTURE.md](B
 | `ADMIN_DEV_PASSWORD`, `ADMIN_SESSION_SECRET` | Server — **development only**; rejected by the env schema elsewhere |
 | `ONLINE_CONSULTATION_DELIVERY_METHOD` | Server — only `UNCONFIGURED` until CORE confirms P-1.1 |
 | `HOLD_MINUTES`, `CHECKOUT_TIMEOUT_SECONDS` | Server — defaults 15 / 600 |
+| `REFUNDS_ENABLED` | Server — refund action gate; default off in production until BUSINESS_RULES P-4 is confirmed |
 | `NOTES_ENCRYPTION_KEY` | Server |
 | `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Server / Public |
 | `NEXT_PUBLIC_SITE_URL` | Public |

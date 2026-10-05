@@ -9,11 +9,12 @@ import { eq } from "drizzle-orm";
 
 import type { DomainContext } from "@/lib/booking/context";
 import type { Tx } from "@/lib/db/core";
-import { bookings, payments, refunds, webhookEvents } from "@/lib/db/schema";
+import { refunds, webhookEvents } from "@/lib/db/schema";
 import { ApiError } from "@/lib/http";
 import { logger } from "@/lib/logger";
 
 import { applyGatewayPayment, type ApplyResult } from "./apply";
+import { applyProcessedRefunds } from "./refunds";
 import type { GatewayPayment, GatewayPaymentStatus } from "./gateway";
 import { verifyWebhookSignature } from "./signature";
 
@@ -44,6 +45,7 @@ interface RawRefundEntity {
   payment_id: string;
   amount: number;
   status: string;
+  notes?: Record<string, string> | unknown[];
 }
 
 interface WebhookBody {
@@ -130,7 +132,11 @@ export async function processWebhook(
       applied = await applyGatewayPayment(ctx, tx, authoritative, "WEBHOOK");
       result = applied.outcome;
     } else if (refundEntity && (body.event === "refund.processed" || body.event === "refund.failed")) {
-      result = await applyRefundEvent(tx, body.event, refundEntity, paymentEntity);
+      result = await applyRefundEvent(tx, body.event, refundEntity);
+    } else if (!(SUBSCRIBED_EVENTS as readonly string[]).includes(body.event)) {
+      // Unknown / unsubscribed event: recorded (dedupe + audit trail), otherwise ignored.
+      logger.warn("webhook.unknown_event", { event: body.event });
+      result = "ignored_unknown_event";
     }
 
     await tx
@@ -141,28 +147,26 @@ export async function processWebhook(
   });
 }
 
-/** Refunds are initiated by staff (later phase); this keeps records correct if one is processed. */
-async function applyRefundEvent(
-  tx: Tx,
-  event: "refund.processed" | "refund.failed",
-  refund: RawRefundEntity,
-  paymentEntity: RawPaymentEntity | undefined,
-): Promise<string> {
-  const [row] = await tx.select().from(refunds).where(eq(refunds.razorpayRefundId, refund.id)).limit(1);
+/**
+ * Refunds are initiated by staff (src/lib/payments/refunds.ts). The webhook may arrive
+ * before the Razorpay refund id is stored, so it also matches on our own id in notes.
+ */
+async function applyRefundEvent(tx: Tx, event: "refund.processed" | "refund.failed", refund: RawRefundEntity): Promise<string> {
+  const ourId = !Array.isArray(refund.notes) ? refund.notes?.refund_id : undefined;
+  let [row] = await tx.select().from(refunds).where(eq(refunds.razorpayRefundId, refund.id)).limit(1);
+  if (!row && ourId && /^[0-9a-f-]{36}$/.test(ourId)) {
+    [row] = await tx.select().from(refunds).where(eq(refunds.id, ourId)).limit(1);
+  }
   if (!row) {
     logger.warn("refund.unknown", { razorpayRefundId: refund.id });
     return "unknown_refund";
   }
-  await tx.update(refunds).set({ status: event === "refund.processed" ? "PROCESSED" : "FAILED", updatedAt: new Date() }).where(eq(refunds.id, row.id));
-  if (event === "refund.failed") {
+  const status = event === "refund.processed" ? "PROCESSED" : "FAILED";
+  await tx.update(refunds).set({ status, razorpayRefundId: refund.id, updatedAt: new Date() }).where(eq(refunds.id, row.id));
+  if (status === "FAILED") {
     logger.error("refund.failed", { razorpayRefundId: refund.id });
     return "refund_failed";
   }
-  const [payment] = await tx.select().from(payments).where(eq(payments.id, row.paymentId)).limit(1);
-  if (!payment) return "refund_processed";
-  const refundedTotal = paymentEntity?.amount_refunded ?? refund.amount;
-  const status = refundedTotal >= payment.amountPaise ? "REFUNDED" : "PARTIALLY_REFUNDED";
-  await tx.update(payments).set({ status, updatedAt: new Date() }).where(eq(payments.id, payment.id));
-  await tx.update(bookings).set({ paymentStatus: status, updatedAt: new Date() }).where(eq(bookings.id, payment.bookingId));
-  return `refund_${status.toLowerCase()}`;
+  const paymentStatus = await applyProcessedRefunds(tx, row.paymentId);
+  return `refund_${(paymentStatus ?? "processed").toLowerCase()}`;
 }

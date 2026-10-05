@@ -19,6 +19,8 @@ export interface DomainContext {
   razorpayKeyId: string | null;
   razorpayKeySecret: string | null;
   razorpayWebhookSecret: string | null;
+  /** Refund action gate (BUSINESS_RULES P-4 unresolved): off in production unless explicitly enabled. */
+  refundsEnabled: boolean;
 }
 
 /** Development fixtures are never served in production. */

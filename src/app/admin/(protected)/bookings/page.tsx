@@ -1,4 +1,5 @@
 import { asc, desc, eq, sql } from "drizzle-orm";
+import Link from "next/link";
 
 import { SERVICES } from "@/content/services";
 import { requireStaff } from "@/lib/auth/staff";
@@ -9,12 +10,13 @@ import { formatPaise } from "@/lib/pricing/format";
 
 export const metadata = { title: "Bookings" };
 
-/** v1 list (BOOKING_PAYMENT_ARCHITECTURE §11). Detail, transitions, assignment and refunds: roadmap Step 14. */
+/** v1 list (BOOKING_PAYMENT_ARCHITECTURE §11): needs-review first, then by appointment time. */
 export default async function AdminBookings() {
   await requireStaff();
   const db = await getDb();
   const rows = await db
     .select({
+      id: bookings.id,
       ref: bookings.bookingRef,
       patientName: bookings.patientName,
       service: bookings.serviceType,
@@ -52,7 +54,11 @@ export default async function AdminBookings() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.ref} className="border-b border-hairline last:border-0">
-                  <td className="px-3 py-3 font-mono">{r.ref}</td>
+                  <td className="px-3 py-3 font-mono">
+                    <Link href={`/admin/bookings/${r.id}`} className="underline">
+                      {r.ref}
+                    </Link>
+                  </td>
                   <td className="px-3 py-3">{r.patientName}</td>
                   <td className="px-3 py-3">{SERVICES[r.service].name}</td>
                   <td className="px-3 py-3">{formatIstDate(r.startsAt)}</td>

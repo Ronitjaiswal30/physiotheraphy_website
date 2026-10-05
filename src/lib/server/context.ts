@@ -31,5 +31,6 @@ export async function getDomainContext(): Promise<DomainContext> {
     razorpayKeyId: e.RAZORPAY_KEY_ID ?? null,
     razorpayKeySecret: e.RAZORPAY_KEY_SECRET ?? null,
     razorpayWebhookSecret: e.RAZORPAY_WEBHOOK_SECRET ?? null,
+    refundsEnabled: e.refundsEnabled,
   };
 }

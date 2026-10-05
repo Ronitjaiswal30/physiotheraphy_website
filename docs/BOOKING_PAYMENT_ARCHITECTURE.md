@@ -377,6 +377,14 @@ For bookings in `RESERVED` with an order, or with payment `PENDING`, older than 
 3. Webhook `refund.processed` → refund `PROCESSED`; payment → `REFUNDED` or `PARTIALLY_REFUNDED`. `refund.failed` → staff alert.
 4. The patient receives a cancellation email with the refund amount and the timeline CORE communicates (P-4.6).
 
+**Implementation notes (added 2026-10-05).**
+- The refund *mechanism* exists; the *policy* does not. Staff enter the amount (never more than what remains refundable); no policy-driven amount is computed.
+- The action is gated by `REFUNDS_ENABLED`: **off by default in production**, on in development/staging (TEST mode).
+- Refunds require the booking to be `CANCELLED` first, except for an extra (duplicate) captured payment.
+- One refund may be in flight per payment.
+- Our refund id is sent in Razorpay refund `notes.refund_id`, so a `refund.processed` webhook that arrives before the Razorpay refund id is stored still matches.
+- A gateway error marks the refund `FAILED`; staff can retry.
+
 **Later:** patient self-service cancellation via the tokenized booking link, once the policy is `ACTIVE` and encoded as rules.
 
 ---
