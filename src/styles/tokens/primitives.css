@@ -1,0 +1,36 @@
+/*
+ * PRIMITIVE TOKENS — raw values.
+ * ┌──────────────────────────────────────────────────────────────┐
+ * │  PROVISIONAL — PENDING CORE BRAND ASSETS                      │
+ * │  docs/DESIGN_DIRECTION.md §3.1. On rebrand, change ONLY this  │
+ * │  file. Components never reference these directly.             │
+ * └──────────────────────────────────────────────────────────────┘
+ * This is the only stylesheet allowed to contain colour literals
+ * (enforced by scripts/check-literals.mjs).
+ */
+:root {
+  --p-bone-50: #faf7f2;
+  --p-bone-100: #f3eee6;
+  --p-bone-200: #e6dfd3;
+  --p-white: #ffffff;
+
+  --p-spruce-900: #0e2a27;
+  --p-spruce-800: #15403b;
+  --p-spruce-700: #1d5650;
+  --p-spruce-500: #3f7f76;
+
+  --p-slate-600: #4f5b58;
+
+  --p-apricot-500: #e9824a;
+  --p-apricot-600: #d2692f;
+  --p-apricot-700: #b4521f;
+
+  --p-indigo-600: #3e4c8f;
+  --p-sky-700: #24698a;
+
+  --p-green-700: #2e7d4f;
+  --p-amber-800: #8a5a12;
+  --p-red-700: #b42318;
+
+  --p-shadow-ink: 14 42 39; /* spruce-900 as RGB channels for alpha shadows */
+}

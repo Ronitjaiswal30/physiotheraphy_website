@@ -1,0 +1,14 @@
+/* COMPONENT TOKENS — optional per-component knobs (docs/DESIGN_DIRECTION.md §3.4). Reference semantic/primitive tokens only. */
+:root {
+  --button-height: 3rem;
+  --button-radius: var(--radius-pill);
+  --input-height: 3rem;
+  --input-radius: var(--radius-md);
+  --card-radius: var(--radius-lg);
+  --touch-target: 3rem;
+
+  --atlas-region-idle: color-mix(in srgb, var(--p-spruce-500) 18%, transparent);
+  --atlas-region-hover: color-mix(in srgb, var(--p-spruce-500) 35%, transparent);
+  --atlas-region-active-fill: color-mix(in srgb, var(--p-apricot-500) 45%, transparent);
+  --atlas-region-active-outline: var(--p-apricot-700);
+}

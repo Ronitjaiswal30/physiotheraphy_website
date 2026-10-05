@@ -1,0 +1,231 @@
+# CORE — Implementation Status
+
+> **Updated:** 2026-10-05 · **Milestone reached:** *CORE has a secure technical foundation capable of supporting real booking and Razorpay TEST payments.*
+> **Next milestone:** complete booking/payment workflow verified end-to-end with real Razorpay TEST keys, then the public website.
+> Source of truth for design and architecture remains the nine planning documents in `docs/`.
+
+---
+
+## 1. Completed (this stage)
+
+Mapped to the implementation order agreed for this stage. Roadmap step numbers refer to [BUILD_ROADMAP.md](BUILD_ROADMAP.md).
+
+| # | Stage item | Status | Roadmap step |
+|---|---|---|---|
+| 1 | Project scaffold (Next.js 16.3 App Router, TypeScript strict, Tailwind v4, Turbopack) | ✅ Done | 1 |
+| 2 | Development configuration (env schema, `.env.example`, ESLint, Prettier, Vitest, Drizzle Kit, Vercel crons, Sentry hooks) | ✅ Done | 1 |
+| 3 | Design token system (primitive → semantic → component; Tailwind sees semantic only) | ✅ Done | 2 (primitives page `/_dev/ui` not built) |
+| 4 | Database foundation (21 tables, enums, constraints, RLS deny-all) | ✅ Done | 4 |
+| 5 | Content/data model (services, conditions, domains, regions, site — typed, single source) | ✅ Done | 4 |
+| 6 | Pricing engine (server-side, rules as data, offers `DRAFT`) | ✅ Done | 4, 10 |
+| 7 | Booking / serviceability architecture (pincode → zone, capacity-pool slots, dev fixtures isolated) | ✅ Done | 10 |
+| 8 | Booking backend (holds with row locks, idempotency, state machine, expiry, leads) | ✅ Done | 10 |
+| 9 | Booking UI (`/book`: online paid flow, home call-back flow, unserved-area call-back) | ✅ Done (functional, not visually polished) | 11 |
+| 10 | Razorpay TEST integration (orders, signature + API verification, webhooks, reconciliation) | ✅ Built and tested with a fake gateway · ⏳ **not yet exercised against Razorpay's TEST API** (no test keys supplied) | 12 |
+| 11 | Confirmation (`/booking/[ref]`, status polling, email when configured) | ✅ Done | 13 (partial) |
+| 12 | Admin foundation (`/admin`, `/admin/bookings`, `/admin/leads`, `/admin/payments`, login, MFA) | ✅ Done | 14 (partial) |
+| 13–17 | Public website, 2D Condition Finder, Motion, 3D Atlas, production hardening | ⏸ Not started — by design | 5–9, 15–18 |
+
+**Current phase:** end of the transactional foundation. Ready for the TEST-keys verification run (§8, step 1).
+
+---
+
+## 2. Files created
+
+```
+.env.example  .prettierrc.json  .prettierignore  drizzle.config.ts  eslint.config.mjs
+next.config.ts  vercel.json  vitest.config.mts  package.json (scripts)  .gitignore (updated)
+AGENTS.md / CLAUDE.md (Next.js 16 agent rules, from create-next-app)
+
+scripts/   check-env.ts  check-literals.mjs  check-routes.mjs  check-client-secrets.mjs
+           db-migrate.mts  db-seed.mts  db-seed-dev.mts
+
+src/proxy.ts  src/instrumentation.ts  src/instrumentation-client.ts
+
+src/app/   layout.tsx  globals.css  error.tsx  not-found.tsx  robots.ts
+           (marketing)/layout.tsx  (marketing)/page.tsx            ← foundation home, not final design
+           (booking)/layout.tsx  (booking)/book/{page,loading}.tsx  (booking)/booking/[ref]/page.tsx
+           admin/layout.tsx  admin/actions.ts
+           admin/(auth)/login/{page,forms}.tsx  admin/(auth)/mfa/{page,forms}.tsx
+           admin/(protected)/{layout,page}.tsx  admin/(protected)/{bookings,leads,payments}/page.tsx
+           api/{serviceability,availability,quote,bookings,leads}/route.ts
+           api/bookings/[ref]/{order,status}/route.ts  api/payments/verify/route.ts
+           api/webhooks/razorpay/route.ts  api/cron/{expire-holds,reconcile-payments,generate-slots}/route.ts
+
+src/components/ ui/{Button,Field,Feedback}.tsx
+                layout/{Container,SiteHeader,SiteFooter,MobileActionBar,SkipLink}.tsx
+                pricing/{Price,Amount}.tsx
+                booking/{BookingFlow,PatientFields,HoldCountdown,ConfirmationStatus,Turnstile}.tsx
+                booking/{client-api,razorpay-checkout,types}.ts
+
+src/content/  services.ts  conditions.ts  domains.ts  regions.ts  site.ts  confirmation.ts
+
+src/lib/  env.ts  config/env-schema.ts  domain/states.ts  http.ts  logger.ts  cn.ts
+          db/{schema,core,client,seed,seed-dev}.ts  db/migrations/0000_init.sql  0001_security_and_integrity.sql
+          pricing/{types,seed-data,engine,format,repository,public}.ts
+          booking/{context,validation,time,serviceability,availability,holds,access,leads,expire,state-machine}.ts
+          payments/{gateway,razorpay,signature,status,apply,orders,verify,webhooks,reconcile}.ts
+          security/{crypto,turnstile,cron}.ts  auth/{dev-session,supabase,staff}.ts
+          notifications/email.ts  analytics/events.ts  server/context.ts
+          styles: src/styles/tokens/{primitives,semantic,components}.css
+
+tests/    support/{harness,empty}.ts
+          unit/{env,pricing,state-machines,security,content}.test.ts
+          integration/{database,booking,payments}.test.ts
+```
+
+`.env.local` was also created **locally only** (gitignored) with randomly generated development values, for the manual verification run.
+
+---
+
+## 3. Database work completed
+
+- **21 tables**, exactly as documented: `patients`, `services`, `conditions`, `service_areas`, `physiotherapists`, `availability_templates`, `blackout_dates`, `slots`, `bookings`, `payment_orders`, `payments`, `refunds`, `webhook_events`, `offers`, `pricing_rules`, `assignments`, `sessions`, `package_purchases`, `leads`, `audit_log`, `staff_users`.
+- **Canonical enums**: `booking_status`, `payment_status`, `rule_status`, `order_status`, `refund_status`, `lead_status`, `lead_kind`, `slot_status`, plus supporting enums. All are generated from `src/lib/domain/states.ts`.
+- **Security migration** (`0001`): RLS enabled on all 21 tables with no policies (deny-all for non-owner roles); privileges revoked from `anon`/`authenticated` when present (Supabase).
+- **Integrity constraints**:
+  - non-negative capacity and amounts;
+  - `final = price − discount`;
+  - currency INR;
+  - home bookings require an address, pincode and zone;
+  - ONLINE slots have no zone;
+  - a confirmed/active rule must have an amount;
+  - an offer cannot leave `DRAFT` with incomplete terms;
+  - at most one open Razorpay order per booking.
+- **Driver strategy**: `pglite://` (embedded Postgres 17 in WASM) for local development and tests; `postgres://` (Supabase, Mumbai) for every deployed environment. The env schema rejects PGlite outside development.
+- **Seeds**:
+  - `db:seed` (reference data: services, conditions from the content registry, the pricing register) is safe everywhere and never overwrites pricing state changes.
+  - `db:seed:dev` (fake PIN codes 999991/999992 in zone "DEV ONLY — test zone", invented test hours, a dev physiotherapist, a dev admin) refuses to run unless `APP_ENV=development`.
+  - Every fixture row is flagged `is_dev_fixture` and filtered out in production.
+- **Not in the schema** (by design): the separate future physiotherapist module (BUSINESS_RULES §4).
+
+## 4. Routes implemented
+
+Validated by `npm run check:routes` against [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) §4. All 21 implemented routes are canonical.
+
+| Kind | Routes |
+|---|---|
+| Pages | `/` (foundation), `/book`, `/booking/[ref]`, `/admin`, `/admin/login`, `/admin/mfa`, `/admin/bookings`, `/admin/leads`, `/admin/payments` |
+| API | `GET /api/serviceability`, `GET /api/availability`, `POST /api/quote`, `POST /api/bookings`, `POST /api/bookings/[ref]/order`, `GET /api/bookings/[ref]/status`, `POST /api/payments/verify`, `POST /api/webhooks/razorpay`, `POST /api/leads`, `GET /api/cron/{expire-holds,reconcile-payments,generate-slots}` |
+| Pending (22) | All public content pages, legal pages, `/join`, and the admin booking detail/availability/physiotherapists/offers/audit/patients pages |
+
+## 5. Tests run (all passing)
+
+| Check | Command | Result |
+|---|---|---|
+| Typecheck | `npm run typecheck` | ✅ 0 errors |
+| Lint (incl. token/price literal rules) | `npm run lint` | ✅ 0 problems |
+| Literal guard (CSS colours, fonts, prices, physio values) | `npm run check:literals` | ✅ 109 files |
+| Route validation | `npm run check:routes` | ✅ 21 implemented, all canonical |
+| Database schema validation | `npm run db:check` + integration tests | ✅ |
+| Environment validation | `npm run env:check` + `tests/unit/env.test.ts` | ✅ |
+| Unit + integration tests | `npm test` | ✅ **78 / 78** in 8 files |
+| Production build | `npm run build` | ✅ no warnings |
+| Client-bundle secret scan | `npm run check:client-secrets` (after a build with probe secrets) | ✅ 7 secret values + names + server modules absent |
+
+All of the above run together with `npm run verify` (except build and secret scan).
+
+**Booking/payment test IDs covered** (BOOKING_PAYMENT_ARCHITECTURE §14):
+- T-1, T-2, T-3 (20 parallel attempts on 3 capacity units → exactly 3 holds)
+- T-4 … T-16
+- T-23, T-24, T-25, T-26, T-27
+- plus the production-safety cases.
+
+**Not yet covered:**
+- T-17/T-18 (refunds — admin refund flow not built);
+- T-19/T-20 (real mobile and desktop checkout — need TEST keys and a browser run);
+- T-21/T-22 (partly verified manually: admin visibility and token protection);
+- browser E2E (Playwright, Step 11/19).
+
+### Manual verification gate
+
+| # | Check | Result | How verified |
+|---|---|---|---|
+| 1 | Application starts | ✅ | `next start`; `GET /` 200 |
+| 2 | Admin route is protected | ✅ | `/admin*` → 307 to `/admin/login` without a session and with a forged cookie; 200 only with a valid signed session; `X-Robots-Tag: noindex` |
+| 3 | Database connection works | ✅ | Serviceability and availability queries against the PGlite dev database |
+| 4 | Development pricing works | ✅ | Home page shows ₹250 and "from ₹749" from the pricing source; `POST /api/quote` online → 25000 paise; home → not chargeable |
+| 5 | Home call-back lead can be created | ✅ | `POST /api/leads` → `HOME_REQUEST` (dev PIN) and `UNSERVED_AREA` (other PIN); both visible in `/admin/leads`; home paid booking → 409 `HOME_CHECKOUT_DISABLED` |
+| 6 | Online booking can create a TEST payment order | ⚠️ **Partially.** The booking is created `RESERVED` at the server price (a client-injected amount of 1 paise was ignored), and the idempotent replay returns the same booking. The order endpoint returns `503 PAYMENTS_NOT_CONFIGURED` because **no Razorpay TEST keys exist in this environment**. Order creation, reuse, verification, webhooks and reconciliation pass against the fake gateway in integration tests. | Needs `rzp_test_` keys (§7) |
+| 7 | No secret reaches the browser | ✅ | Build with probe secrets → bundle scan clean (values, names, server modules) |
+| 8 | No fake production service-area data | ✅ | Dev fixtures flagged and excluded when `APP_ENV=production` (integration tests); `db:seed:dev` refuses non-development; `/book` shows a "DEVELOPMENT environment" banner. A local production run is not possible (it requires Postgres). |
+| 9 | No production payment possible | ✅ | Env schema rejects `rzp_live_` keys; the gateway constructor re-checks; paid checkout is disabled when `APP_ENV=production` while the build is TEST-only |
+| 10 | No 3D code required | ✅ | No three.js / R3F in any client chunk; the app runs fully without it |
+
+---
+
+## 6. Implementation decisions and documented refinements
+
+Contradictions or gaps found during implementation were resolved in the planning documents, per the agreed rule.
+
+| Finding | Resolution | Docs updated |
+|---|---|---|
+| Admin needs sign-in and MFA pages not in the canonical route list | Added `/admin/login`, `/admin/mfa` | TECHNICAL_ARCHITECTURE §4.1 + its verbatim copy in WEBSITE_IMPLEMENTATION_PLAN §13.1 (tables re-verified identical, 31 rows) |
+| Razorpay TEST checkout on the production site would let a real patient "pay" in test mode | Paid checkout disabled when `APP_ENV=production` in this TEST-only build; call-back path instead | BOOKING_PAYMENT §13.2 |
+| Condition metadata had to be shared by booking, the DB seed and the future finder | Typed registry `src/content/conditions.ts`; MDX holds page bodies only | TECHNICAL_ARCHITECTURE §7 |
+| Refresh/retry must return the same booking *and* access token without storing the token | Token = HMAC(pepper, idempotency key); only its hash is stored | TECHNICAL_ARCHITECTURE §10 |
+| `tstzrange` slot column | Two `timestamptz` columns (portable across PGlite and Supabase) | BOOKING_PAYMENT §4.2 |
+| Extra columns needed: `hold_extended`, lead `email`/`relation`/`notes_encrypted`/`consent_version` | Added | BOOKING_PAYMENT §4.2, §4.3 |
+| New environment variables | `APP_ENV`, `ADMIN_DEV_PASSWORD`/`ADMIN_SESSION_SECRET` (dev only), `ONLINE_CONSULTATION_DELIVERY_METHOD`, `HOLD_MINUTES`, `CHECKOUT_TIMEOUT_SECONDS` | TECHNICAL_ARCHITECTURE §10.1 |
+
+**Other engineering notes (no doc change needed):**
+- The Tailwind theme uses `@theme inline reference`, so it emits no self-referencing CSS variables; default palettes are cleared, so `bg-red-500` cannot exist.
+- A real defect was caught by the concurrency test: Drizzle renders column references unqualified inside raw SQL, so the capacity subquery compared `bookings.id`. It was fixed with qualified identifiers, and the test guards against regression.
+- Review and Pay share one screen; the Razorpay overlay is the Pay step.
+- `forbidden()` was not used because Next 16's `authInterrupts` is still canary-only; non-staff users are redirected instead.
+- CSP currently allows `'unsafe-inline'` scripts (Next.js bootstrapping); nonce-based CSP is planned for production hardening.
+
+## 7. Known blockers
+
+| Blocker | Blocks | Owner |
+|---|---|---|
+| **Razorpay TEST keys** (`rzp_test_…` key id/secret + webhook secret) | Verification check 6 end-to-end; T-19/T-20 | Project team (create a Razorpay test account) |
+| Supabase project (staging) for Postgres + staff Auth | Staging deploy; real MFA login test | Project team |
+| Tunnel for local webhooks (cloudflared/ngrok) | Webhook test against Razorpay | Project team |
+| Docker daemon not running locally | Optional only: PGlite covers local dev/tests; a real-Postgres concurrency run is recommended before launch | Developer machine |
+
+**Dependency audit (2026-10-05):** `npm audit --omit=dev` → **0 vulnerabilities** in shipped dependencies. `npm audit` (incl. dev tooling) reports 9 (5 high, 4 moderate) in build-time tools only (`braces`, an older `esbuild` via tooling). They do not reach the deployed app. Re-check when upgrading drizzle-kit/ESLint; do not run `npm audit fix --force` (breaking downgrades).
+
+## 8. Requires CORE input (unchanged from the planning docs)
+
+Nothing below has been invented in code; each item is isolated as configuration or data.
+
+| Input | Where it plugs in |
+|---|---|
+| Home price matrix (P-2a) | `pricing_rules` rows → home checkout switches on automatically when a chargeable rule is `ACTIVE` |
+| Service-area PIN codes and zones (C-SA-1/2) | `service_areas` rows (non-fixture) |
+| Working hours, slot length, capacity, who manages availability (C-OP-1…5) | `availability_templates` + `blackout_dates` (admin editor: roadmap Step 14) |
+| Online consultation delivery method (P-1.1) | `ONLINE_CONSULTATION_DELIVERY_METHOD` enum + confirmation copy |
+| Cancellation & refund policy (P-4) | Review-step text, legal page, refund rules |
+| Clinical team, credentials, registration numbers | `src/content/team.ts` (not created; trust UI renders nothing without it) |
+| Phone, WhatsApp, email, address, hours | `src/content/site.ts` (all `null`; dependent UI hidden) |
+| Legal entity, GSTIN, Razorpay KYC | Razorpay live activation (later build) |
+| Offer terms (O-1, O-2, O-3) | `offers` rows; the DB refuses activation until every term is set |
+| Logo and brand colours/fonts | `src/styles/tokens/primitives.css` + `next/font` in `src/app/layout.tsx` only |
+| Condition categorisation and recommended first step (C-CD-1…6) | `src/content/conditions.ts` `pending` markers |
+
+## 9. Next implementation step
+
+1. **Razorpay TEST verification run.**
+   - Add `rzp_test_` keys and a webhook secret to `.env.local`.
+   - Expose webhooks through a tunnel.
+   - Run online booking → pay with Razorpay test methods → verify → webhook → confirmation.
+   - Run the failure cases (failed payment, dismissed checkout, duplicate webhook) against the real TEST API.
+   - Re-verify Razorpay's current docs (capture settings, event names, retry policy, CSP origins) as required by BUILD_ROADMAP Step 12.
+2. **Complete the booking/payment workflow (Step 14 remainder).**
+   - Admin booking detail with allowed transitions.
+   - Physiotherapist assignment, cancel + refund (T-17/T-18), and the "re-check with Razorpay" action.
+   - Availability editor, lead notes view (audit-logged), audit page.
+   - "Need more time?" hold extension (WCAG 2.2.1).
+3. **Playwright E2E + axe** for `/book` (mobile and desktop) and admin.
+4. Only then: public website pages (Step 5/7), the 2D Condition Finder (Step 6), Motion (Step 8), and the 3D Atlas (Step 9).
+
+## 10. How to run locally
+
+```bash
+npm install
+cp .env.example .env.local        # set ADMIN_DEV_PASSWORD (+ ADMIN_SESSION_SECRET) for the dev admin login
+npm run db:seed:dev               # migrations + reference data + DEV-ONLY fixtures (PGlite at .data/pglite)
+npm run dev                       # http://localhost:3000  ·  /book  ·  /admin
+npm run verify                    # typecheck, lint, literal + route + schema checks, tests
+```

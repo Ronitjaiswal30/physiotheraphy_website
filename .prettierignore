@@ -1,0 +1,6 @@
+.next
+.data
+node_modules
+docs
+src/lib/db/migrations
+package-lock.json

@@ -1,0 +1,15 @@
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/cn";
+
+export function Container({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("mx-auto w-full max-w-(--container-max) px-(--gutter)", className)}>{children}</div>;
+}
+
+export function Section({ children, className, labelledBy }: { children: ReactNode; className?: string; labelledBy?: string }) {
+  return (
+    <section aria-labelledby={labelledBy} className={cn("py-(--space-section)", className)}>
+      <Container>{children}</Container>
+    </section>
+  );
+}
