@@ -87,7 +87,8 @@ Primitive  (raw values; the ONLY tier that changes on rebrand)
 | `--p-slate-600` | `#4F5B58` | Secondary text |
 | `--p-apricot-500` | `#E9824A` | The Line; primary CTA fill (with dark text) |
 | `--p-apricot-600` | `#D2692F` | CTA hover fill (with dark text) |
-| `--p-apricot-700` | `#B4521F` | Accent text / active outlines on light backgrounds |
+| `--p-apricot-700` | `#B4521F` | Active outlines, focus ring (non-text, ≥ 3:1) |
+| `--p-apricot-800` | `#A04619` | Accent **text** — added 2026-10-06 after an axe audit: apricot-700 measured 4.23–4.36:1 on bone-100 and the domain tints; apricot-800 measures ≥ 5.2:1 on every surface |
 | `--p-indigo-600` | `#3E4C8F` | Neurological domain accent |
 | `--p-sky-700` | `#24698A` | Cardiopulmonary domain accent |
 | `--p-green-700` | `#2E7D4F` | Success |
@@ -126,7 +127,7 @@ Re-run these checks in Step 2 of the roadmap, and again whenever primitives chan
 | `--color-text-primary` | spruce-900 |
 | `--color-text-secondary` | slate-600 |
 | `--color-text-inverse` | bone-50 |
-| `--color-text-accent` | apricot-700 |
+| `--color-text-accent` | apricot-800 |
 | `--color-border-subtle` | bone-200 *(decorative)* |
 | `--color-border-control` | spruce-500 |
 | `--color-focus-ring` | apricot-700 *(2 px ring with 2 px offset; ≥ 3:1 on all backgrounds)* |

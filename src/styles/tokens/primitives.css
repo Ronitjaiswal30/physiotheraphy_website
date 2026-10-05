@@ -24,6 +24,7 @@
   --p-apricot-500: #e9824a;
   --p-apricot-600: #d2692f;
   --p-apricot-700: #b4521f;
+  --p-apricot-800: #a04619; /* accent TEXT: ≥ 5.2:1 on bone-50/100 and every tint (axe, 2026-10-06) */
 
   --p-indigo-600: #3e4c8f;
   --p-sky-700: #24698a;
