@@ -28,6 +28,16 @@
   --color-feedback-warning: var(--p-amber-800);
   --color-feedback-error: var(--p-red-700);
 
+  /* Surfaces derived from primitives (no new literals) */
+  --color-text-inverse-muted: var(--p-bone-200); /* 8.9:1 on spruce-800 */
+  --color-tint-ortho: color-mix(in srgb, var(--p-spruce-500) 9%, var(--p-bone-50));
+  --color-tint-neuro: color-mix(in srgb, var(--p-indigo-600) 7%, var(--p-bone-50));
+  --color-tint-cardio: color-mix(in srgb, var(--p-sky-700) 8%, var(--p-bone-50));
+  --color-tint-line: color-mix(in srgb, var(--p-apricot-500) 12%, var(--p-bone-50));
+  --color-grid: color-mix(in srgb, var(--p-spruce-500) 10%, transparent);
+  --color-silhouette: color-mix(in srgb, var(--p-spruce-500) 16%, var(--p-bone-100));
+  --color-silhouette-edge: color-mix(in srgb, var(--p-spruce-500) 30%, var(--p-bone-100));
+
   /* Typography — font families are injected by next/font in the root layout */
   --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --font-body: var(--font-instrument-sans), system-ui, -apple-system, "Segoe UI", sans-serif;

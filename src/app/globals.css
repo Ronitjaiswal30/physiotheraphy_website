@@ -35,6 +35,12 @@
   --color-success: var(--color-feedback-success);
   --color-warning: var(--color-feedback-warning);
   --color-error: var(--color-feedback-error);
+  --color-on-inverse-muted: var(--color-text-inverse-muted);
+  --color-tint-ortho: var(--color-tint-ortho);
+  --color-tint-neuro: var(--color-tint-neuro);
+  --color-tint-cardio: var(--color-tint-cardio);
+  --color-tint-line: var(--color-tint-line);
+  --color-grid: var(--color-grid);
 
   --font-display: var(--font-display);
   --font-body: var(--font-body);
@@ -92,8 +98,61 @@
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
+  /* Long-form sections keep comfortable measure. */
+  .measure {
+    max-width: 68ch;
+  }
   ::selection {
     background-color: var(--color-action-primary-bg);
     color: var(--color-action-primary-fg);
+  }
+}
+
+@layer utilities {
+  /* Measurement grid used behind the Motion Study and Recovery Line illustrations. */
+  .bg-study-grid {
+    background-image:
+      linear-gradient(var(--color-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+}
+
+/*
+ * Motion primitives in CSS (DESIGN_DIRECTION §7). Progressive enhancement only:
+ * without support, or with reduced motion, everything is simply shown.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: core-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+  .card-hover {
+    transition:
+      box-shadow var(--dur-base) var(--ease-standard),
+      border-color var(--dur-base) var(--ease-standard);
+  }
+  .card-hover:hover {
+    box-shadow: var(--shadow-2);
+  }
+}
+
+@keyframes core-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
