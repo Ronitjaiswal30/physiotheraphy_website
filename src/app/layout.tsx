@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: `${SITE.name} — Physiotherapy at home and online`, template: `%s | ${SITE.name}` },
   description: `${SITE.fullName}: orthopedic, neurological and cardiopulmonary physiotherapy, at home or online.`,
+  openGraph: { siteName: SITE.name, type: "website", locale: "en_IN" },
 };
 
 export const viewport: Viewport = {
