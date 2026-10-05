@@ -96,7 +96,7 @@ export function PatientJourney() {
         <SectionHeader id="journey-title" eyebrow="07 · Your journey" title="From first click to steady progress." />
         <div className="relative">
           <svg viewBox="0 0 1200 20" preserveAspectRatio="none" className="absolute left-0 top-5 hidden h-5 w-full lg:block" aria-hidden focusable="false">
-            <DrawLine d="M0 10 L1200 10" stroke="var(--color-line)" strokeWidth={2} strokeDasharray="2 8" duration={1.4} />
+            <DrawLine d="M0 10 L1200 10" stroke="var(--color-line)" strokeWidth={2} strokeDasharray="2 8" />
           </svg>
           <ol className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-6 lg:gap-6">
             {PATIENT_JOURNEY.map((step, i) => (

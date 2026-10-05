@@ -26,7 +26,7 @@ export function RecoveryLine({ steps, inverse = false, className }: { steps: Rec
     <div className={cn("relative", className)}>
       {/* Desktop line */}
       <svg viewBox={`0 0 ${width} 80`} className="hidden h-auto w-full overflow-visible md:block" aria-hidden focusable="false">
-        <DrawLine d={d} stroke="var(--color-line)" strokeWidth={3} duration={1.6} />
+        <DrawLine d={d} stroke="var(--color-line)" strokeWidth={3} />
         {steps.map((s, i) => (
           <circle
             key={s.title}

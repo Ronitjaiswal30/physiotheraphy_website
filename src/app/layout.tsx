@@ -10,9 +10,11 @@ import "./globals.css";
  * Fonts: PROVISIONAL — PENDING CORE BRAND ASSETS (DESIGN_DIRECTION §4).
  * Exposed only as CSS variables consumed by the semantic tokens (--font-display/body/mono).
  */
-const display = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT"], variable: "--font-fraunces", display: "swap" });
+// Static weights only (400/500 are all the design uses) — far smaller than the full variable font with opsz/SOFT axes.
+const display = Fraunces({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-fraunces", display: "swap" });
 const body = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument-sans", display: "swap" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
+// Mono is used for small labels and prices below the fold: not preloaded, so it never competes with the LCP text.
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),

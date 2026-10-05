@@ -17,7 +17,7 @@ import { NavLinks } from "./NavLinks";
 export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const phone = telHref(SITE.phone);
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-page/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-hairline bg-page">
       <Container className="flex min-h-16 items-center justify-between gap-6">
         <Link href="/" aria-label={`${SITE.name} home`} className="shrink-0">
           <Wordmark />

@@ -1,11 +1,10 @@
-"use client";
-
-import { m } from "motion/react";
-
-import { DUR, EASE_OUT, VIEWPORT } from "./presets";
+import { cn } from "@/lib/cn";
 
 /**
- * drawLine: an SVG path that draws itself once when it enters the viewport.
+ * drawLine / recoveryLine primitive — zero JavaScript. The path is normalised with
+ * pathLength="1" and drawn by a scroll-driven CSS animation (globals.css `.draw-line`).
+ * Unsupported browsers and reduced-motion users see the complete line.
+ * Dashed lines are not "drawn" (their dash pattern would conflict); they simply appear.
  * Decorative — the information it accompanies is always in text.
  */
 export function DrawLine({
@@ -14,31 +13,24 @@ export function DrawLine({
   strokeWidth = 2,
   strokeDasharray,
   className,
-  delay = 0,
-  duration = DUR.line,
 }: {
   d: string;
   stroke: string;
   strokeWidth?: number;
   strokeDasharray?: string;
   className?: string;
-  delay?: number;
-  duration?: number;
 }) {
   return (
-    <m.path
+    <path
       d={d}
-      className={className}
+      pathLength={strokeDasharray ? undefined : 1}
+      className={cn(!strokeDasharray && "draw-line", className)}
       fill="none"
       stroke={stroke}
       strokeWidth={strokeWidth}
       strokeDasharray={strokeDasharray}
       strokeLinecap="round"
       strokeLinejoin="round"
-      initial={{ pathLength: 0, opacity: 0 }}
-      whileInView={{ pathLength: 1, opacity: 1 }}
-      viewport={VIEWPORT}
-      transition={{ pathLength: { duration, delay, ease: EASE_OUT }, opacity: { duration: 0.01, delay } }}
     />
   );
 }

@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, m } from "motion/react";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { BalancePath, BreathWave } from "@/components/brand/Rhythms";
-import { DUR, EASE_OUT } from "@/components/motion/presets";
 import { Amount } from "@/components/pricing/Amount";
 import { LinkButton } from "@/components/ui/Button";
 import { DomainDot } from "@/components/ui/Badge";
@@ -200,16 +198,9 @@ export function ConditionFinder({ data }: { data: FinderData }) {
             </p>
           )}
 
-          <AnimatePresence mode="wait">
-            {selected && (
-              <m.div
-                key={selected.slug}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: DUR.moderate, ease: EASE_OUT }}
-                className="rounded-md border-l-4 border-line bg-tint-line p-5"
-              >
+          {/* conditionFocus: re-keyed per condition so the CSS entrance replays (reduced motion: none). */}
+          {selected && (
+              <div key={selected.slug} className="focus-in rounded-md border-l-4 border-line bg-tint-line p-5">
                 <p className="eyebrow text-secondary">{data.domains.find((d) => d.slug === selected.domain)?.name}</p>
                 <p className="mt-2 font-display text-2xl">{selected.name}</p>
                 <p className="mt-2 text-secondary">
@@ -241,9 +232,8 @@ export function ConditionFinder({ data }: { data: FinderData }) {
                 <Link href={`/conditions/${selected.slug}`} className="mt-4 inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
                   About this condition
                 </Link>
-              </m.div>
-            )}
-          </AnimatePresence>
+              </div>
+          )}
         </div>
       </div>
     </div>

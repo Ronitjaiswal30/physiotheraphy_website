@@ -1,5 +1,3 @@
-"use client";
-
 import type { DomainContent } from "@/content/domains";
 
 import { BalancePath, BreathWave, JointArc } from "./Rhythms";

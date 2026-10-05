@@ -56,7 +56,7 @@ export function BookingFlow(props: BookingFlowProps) {
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   if (!hydrated) {
     return (
-      <div aria-busy className="flex flex-col gap-4">
+      <div aria-busy className="flex min-h-[36rem] flex-col gap-4">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-24 w-full" />
@@ -152,7 +152,8 @@ function BookingFlowInner({ draft: d, ...props }: BookingFlowProps & { draft: Pa
 
   const conditionName = props.conditions.find((c) => c.slug === condition)?.name;
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+    <div className="grid min-h-[36rem] grid-cols-1 content-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+      {/* Same min-height as the pre-hydration skeleton, so swapping them causes no layout shift. */}
     <div className="flex min-w-0 flex-col gap-6">
       {steps.length > 1 && (
         <div className="flex flex-col gap-2">
