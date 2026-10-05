@@ -1,26 +1,76 @@
-import { SITE } from "@/content/site";
+import Link from "next/link";
+
+import { Wordmark } from "@/components/brand/Wordmark";
+import { FOOTER_NAV } from "@/content/navigation";
+import { SITE, telHref, whatsappHref } from "@/content/site";
 
 import { Container } from "./Container";
 
-/**
- * Footer shell. Legal pages (roadmap Step 15) are linked once they exist;
- * the emergency notice is always present.
- */
+/** Footer: navigation, contact (only when CORE has supplied it), legal links and the emergency notice. */
 export function SiteFooter() {
+  const phone = telHref(SITE.phone);
+  const whatsapp = whatsappHref(SITE.whatsapp);
   return (
-    <footer className="border-t border-hairline bg-subtle pb-24 pt-12 md:pb-12">
-      <Container className="flex flex-col gap-4 text-sm text-secondary">
-        <p className="font-display text-lg text-primary">
-          {SITE.name} <span className="font-body text-sm text-secondary">· {SITE.fullName}</span>
-        </p>
-        <p role="note" className="max-w-prose">
-          <strong className="text-primary">Not for emergencies.</strong> In a medical emergency call{" "}
-          <a className="font-semibold text-primary underline" href={`tel:${SITE.emergencyNumber}`}>
-            {SITE.emergencyNumber}
-          </a>{" "}
-          or go to the nearest emergency department.
-        </p>
-        <p>© {new Date().getFullYear()} {SITE.name}</p>
+    <footer className="bg-inverse pb-28 pt-16 text-on-inverse md:pb-12">
+      <Container className="flex flex-col gap-12">
+        <div className="grid gap-10 lg:grid-cols-[1.2fr_2fr]">
+          <div className="flex flex-col gap-4">
+            <Wordmark />
+            <p className="max-w-sm text-on-inverse-muted">{SITE.fullName}</p>
+            {(phone || whatsapp || SITE.email) && (
+              <ul className="flex flex-col gap-1 text-sm">
+                {phone && (
+                  <li>
+                    <a className="underline" href={phone}>
+                      {SITE.phone}
+                    </a>
+                  </li>
+                )}
+                {whatsapp && (
+                  <li>
+                    <a className="underline" href={whatsapp} rel="noopener noreferrer" target="_blank">
+                      WhatsApp
+                    </a>
+                  </li>
+                )}
+                {SITE.email && (
+                  <li>
+                    <a className="underline" href={`mailto:${SITE.email}`}>
+                      {SITE.email}
+                    </a>
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+            {FOOTER_NAV.map((group) => (
+              <div key={group.title}>
+                <p className="eyebrow text-on-inverse-muted">{group.title}</p>
+                <ul className="mt-3 flex flex-col">
+                  {group.items.map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href} className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex flex-col gap-4 border-t border-on-inverse-muted/20 pt-8 text-sm text-on-inverse-muted md:flex-row md:items-start md:justify-between">
+          <p role="note" className="max-w-prose">
+            <strong className="text-on-inverse">Not for emergencies.</strong> In a medical emergency call{" "}
+            <a className="font-semibold text-on-inverse underline" href={`tel:${SITE.emergencyNumber}`}>
+              {SITE.emergencyNumber}
+            </a>{" "}
+            or go to the nearest emergency department. Information on this website is general and is not a diagnosis.
+          </p>
+          <p className="shrink-0">© {new Date().getFullYear()} {SITE.name}</p>
+        </div>
       </Container>
     </footer>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MessageCircle, Phone } from "lucide-react";
 
+import { BOOK_CTA } from "@/content/navigation";
 import { SITE, telHref, whatsappHref } from "@/content/site";
 
 /**
@@ -27,8 +28,8 @@ export function MobileActionBar() {
           <MessageCircle aria-hidden className="size-5" /> WhatsApp
         </a>
       )}
-      <Link href="/book" className={`${item} bg-action text-on-action`}>
-        Book
+      <Link href={BOOK_CTA.href} className={`${item} bg-action text-on-action`}>
+        {BOOK_CTA.label}
       </Link>
     </nav>
   );

@@ -102,6 +102,10 @@
   .measure {
     max-width: 68ch;
   }
+  /* On dark (inverse) surfaces the apricot ring lacks 3:1 contrast — use the light text colour. */
+  .bg-inverse :focus-visible {
+    outline-color: var(--color-text-inverse);
+  }
   ::selection {
     background-color: var(--color-action-primary-bg);
     color: var(--color-action-primary-fg);
