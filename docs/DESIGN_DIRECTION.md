@@ -233,7 +233,7 @@ Line length: 60–72 characters for body text. Headlines use `text-wrap: balance
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | State changes |
 | `--ease-breath` | `cubic-bezier(0.37, 0, 0.63, 1)` (sine-in-out) | Breath-wave loop |
 
-### 7.2 Primitives (implemented once in `src/components/motion/`)
+### 7.2 Primitives (implemented once — in CSS, `src/app/globals.css` + `src/components/motion/`; zero JavaScript as of 2026-10-06)
 
 | Primitive | Behaviour | Reduced motion |
 |---|---|---|

@@ -1,9 +1,10 @@
 # CORE — Implementation Status
 
-> **Updated:** 2026-10-05
+> **Updated:** 2026-10-06
 > **Milestone 1 — transactional foundation:** ✅ committed as `7857405` (`feat: transactional foundation`).
 > **Milestone 2 — real Razorpay TEST + staging verification:** ⚠️ **IN PROGRESS / BLOCKED on credentials.** Code and local verification are complete; real Razorpay, webhook and Supabase checks are **NOT RUN** (see §11 and [TRANSACTIONAL_VERIFICATION.md](TRANSACTIONAL_VERIFICATION.md)).
-> **Stop condition:** visual / 3D work stays blocked until the §11 gates pass.
+> **Milestone 3 — frontend-first launch:** ✅ public website built (§12). **Re-prioritised by the project owner on 2026-10-06:** frontend work proceeds while the external transactional gates (Razorpay TEST, webhook, Supabase staging, Supabase MFA) remain **open and unverified** — they are not claimed as passed.
+> **Still blocked:** the full 3D Body Atlas (until the 2D experience is stable) and live payments (until the §11 gates pass).
 > Source of truth for design and architecture remains the planning documents in `docs/`.
 
 ---
@@ -278,3 +279,53 @@ npm run verify                    # typecheck, lint, literal + route + schema ch
 4. A staging deploy target (Vercel project) with the staging env vars set.
 
 When these exist, run the runbooks in [TRANSACTIONAL_VERIFICATION.md](TRANSACTIONAL_VERIFICATION.md) §3–§6 and record the evidence. Only when every §9 gate there passes may visual implementation start.
+
+---
+
+## 12. Milestone 3 — Frontend-first public website (2026-10-06)
+
+Built on top of the unchanged transactional backend (no API, schema, pricing or state-machine changes).
+
+### 12.1 Delivered
+| Area | Result |
+|---|---|
+| Visual system | Tokens extended (domain tints, grid, silhouette — all derived from primitives); Badge/Pill/DomainDot, SectionHeader, Card/LinkCard, PageHero + breadcrumbs, Steps, FaqList, LegalPage; provisional Wordmark + SVG icon (`PROVISIONAL — PENDING CORE BRAND ASSETS`) |
+| Navigation | Sticky header with active states; tablet nav row; accessible mobile menu (focus trap, Escape, focus restore, scroll lock); dark footer with all canonical links; mobile action bar (Book; Call/WhatsApp appear only when CORE supplies numbers) |
+| Homepage | Hero "Motion Study" · fact strip · 2D Condition Finder · three rehabilitation domains · Recovery Line · ways to start (with live PIN check) · why CORE · clinical team (data-driven; honest "being verified" state) · patient journey · offers (ACTIVE only → hidden today) · FAQ · final CTA · organisation JSON-LD |
+| 2D Condition Finder | Lens tabs (Body / Movement & Balance / Breathing) with arrow keys; native radio group of body areas (source of truth); front + back SVG map as an aria-hidden mirror; polite announcements; condition → "ways to start" with server prices → `/book?service&condition`; `AtlasRendererProps` boundary for a future lazily-loaded 3D renderer |
+| Public pages | `/conditions`, `/conditions/[slug]` (noindex until clinician-reviewed), `/rehabilitation/[domain]` ×3, `/services/home-physiotherapy`, `/services/online-consultation`, `/pricing`, `/about`, `/contact`, `/faq` (+FAQPage JSON-LD), `/privacy`, `/terms`, `/cancellation-refund`, `/medical-disclaimer` (all legal pages noindex, "pending legal review", no invented policy) |
+| Booking frontend | Progress line, desktop "Your booking" summary, service icons; typed `booking-adapter.ts` (one function per existing API contract) and `payment-client.ts` (Razorpay client + an "unavailable" development adapter that can never report success); `payment_success` analytics now fires only after **server** verification |
+| SEO | Per-page metadata/canonical/OpenGraph, sitemap (indexable pages only), robots, BreadcrumbList / Physiotherapy / FAQPage JSON-LD, one H1 per page, crawlable content without JavaScript |
+
+### 12.2 Fixes found during the build
+- Hydration mismatch in the hero figure under reduced motion → removed (figure is now server-rendered CSS).
+- Horizontal overflow on `/book` (fieldset `min-content` sizing; absolutely-positioned `sr-only` radios escaping the date scroller) → fixed; E2E asserts no overflow on every public page.
+- Accent text contrast 4.23–4.36:1 on subtle/tinted surfaces (axe) → new primitive `apricot-800` for accent **text** (≥ 5.2:1 everywhere); token-only change.
+- `/book` CLS 0.096 (skeleton → flow swap) → stable min-height → CLS 0.
+
+### 12.3 Performance (production build, local)
+| Measure | Before optimisation | After |
+|---|---|---|
+| Homepage JS (gz, transferred) | 213 KB | **161 KB** (Motion runtime removed from public pages) |
+| Fonts | 181 KB | **99 KB** (Fraunces static 400/500; mono not preloaded) |
+| Lighthouse (mobile, simulated slow 4G) | Home 85 | Home **86–90**, conditions 91, home-physio 94, pricing 90, book 95 |
+| Accessibility / Best practices / SEO | 100 / 96 / 100 | **100 / 100 / 100** on all audited pages |
+| CLS | — | **0** (home-physio 0.003) |
+| LCP (simulated slow 4G) | 3.1 s | 2.9–3.3 s — **above the planned 2.0 s budget** |
+
+**Honest budget note:** the planned "≤ ~120 KB gz initial JS" is below the Next.js 16 + React 19 framework floor measured here (~130 KB gz before any CORE code), so it cannot be met as written; CORE's own client code is now small. Remaining LCP work for a later perf pass: static/ISR rendering for public pages (safe once staging uses Postgres — local PGlite cannot be opened by parallel build workers), and font subsetting.
+
+### 12.4 Tests (final run)
+| Check | Result |
+|---|---|
+| Typecheck · lint · literal guard (170 files) · route validation (36 routes, all canonical) · schema check | ✅ |
+| Unit + integration | ✅ 91 / 91 |
+| Browser E2E (mobile Pixel 7 + desktop Chrome) incl. axe WCAG 2.2 AA | ✅ 40 passed · 4 skipped (2 real-Razorpay tests need TEST keys; 2 mobile-only tests on desktop) |
+| Production build | ✅ 0 warnings |
+| Client-bundle secret scan (7 probe secrets) | ✅ clean; no 3D and no Motion runtime in client bundles |
+
+### 12.5 Remaining placeholders (all CORE input — nothing invented)
+Logo/brand colours & fonts (tokens + Wordmark + icon are provisional) · clinical team profiles (`src/content/team.ts` empty) · phone / WhatsApp / email / address / hours (`src/content/site.ts` null → UI hidden) · clinician-reviewed condition copy (pages noindex) · care-process wording confirmation (C-PH-2) · recommended first step per condition (C-CD-6) · legal texts (privacy/terms/cancellation) · founder story · service-area PIN codes · home price matrix.
+
+### 12.6 Remaining backend integrations (unchanged gates)
+Real Razorpay TEST payment · real webhook · Supabase staging + Supabase-backed admin MFA · then live-payment enablement. See §11 and TRANSACTIONAL_VERIFICATION.md.
