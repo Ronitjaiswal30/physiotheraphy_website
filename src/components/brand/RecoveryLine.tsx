@@ -18,7 +18,7 @@ export interface RecoveryStep {
 export function RecoveryLine({ steps, inverse = false, className }: { steps: RecoveryStep[]; inverse?: boolean; className?: string }) {
   const width = 1000;
   const n = steps.length;
-  const d = settlingPath({ width, y: 40, amplitude: 16, settleAt: 0.55, wavelength: 44 });
+  const d = settlingPath({ width, y: 40, amplitude: 13, settleAt: 0.5, wavelength: 92, step: 4 });
   const nodeX = (i: number) => (width / n) * (i + 0.5);
   const text = inverse ? "text-on-inverse-muted" : "text-secondary";
 
