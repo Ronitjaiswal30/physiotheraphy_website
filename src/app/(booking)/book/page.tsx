@@ -27,9 +27,9 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const e = env();
 
   return (
-    <Container className="max-w-2xl py-10 md:py-16">
+    <Container className="py-10 md:py-16">
       {e.APP_ENV !== "production" && (
-        <p className="mb-6 rounded-md border border-warning bg-card p-3 text-sm">
+        <p className="mb-8 max-w-3xl rounded-md border border-warning bg-card p-3 text-sm">
           <strong>{e.APP_ENV.toUpperCase()} environment.</strong> Payments run in Razorpay TEST mode; slots and service areas shown here are
           development fixtures, not CORE&apos;s real schedule.
         </p>

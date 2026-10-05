@@ -23,7 +23,7 @@ async function chooseFirstAvailableSlot(page: Page) {
 
 async function bookToReview(page: Page, name: string) {
   await page.goto("/");
-  await page.getByRole("link", { name: /Talk to a Physiotherapist Online/ }).first().click();
+  await page.getByRole("link", { name: /Book Online Consultation/ }).first().click();
   await expect(page.getByRole("heading", { name: "What are you looking for help with?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click(); // condition optional for online
 

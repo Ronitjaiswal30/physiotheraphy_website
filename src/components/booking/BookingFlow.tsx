@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { Amount } from "@/components/pricing/Amount";
 import { Button } from "@/components/ui/Button";
+import { Home, Laptop } from "lucide-react";
+
 import { Alert, Skeleton, Spinner } from "@/components/ui/Feedback";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { SERVICES } from "@/content/services";
@@ -13,10 +15,11 @@ import { track } from "@/lib/analytics/events";
 import { addDays, formatIstDate, formatIstTime } from "@/lib/booking/time";
 import type { ServiceType } from "@/lib/domain/states";
 
-import { api, ClientApiError, type CheckoutOrderDto, type ReservationDto, type SlotDto } from "./client-api";
+import { checkServiceability, createLead, createOrder, createReservation, listSlots, verifyPayment } from "./booking-adapter";
+import { ClientApiError, type ReservationDto, type SlotDto } from "./client-api";
 import { HoldCountdown } from "./HoldCountdown";
 import { PatientFields, validateDetails } from "./PatientFields";
-import { loadCheckout, openCheckout, tokenColor } from "./razorpay-checkout";
+import { getPaymentClient } from "./payment-client";
 import { Turnstile } from "./Turnstile";
 import { EMPTY_DETAILS, STEP_TITLES, stepsFor, type BookingFlowProps, type PatientDetails, type StepId } from "./types";
 
@@ -147,12 +150,19 @@ function BookingFlowInner({ draft: d, ...props }: BookingFlowProps & { draft: Pa
     );
   }
 
+  const conditionName = props.conditions.find((c) => c.slug === condition)?.name;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+    <div className="flex min-w-0 flex-col gap-6">
       {steps.length > 1 && (
-        <p className="font-mono text-sm text-secondary">
-          Step {stepIndex + 1} of {steps.length}
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="font-mono text-sm text-secondary">
+            Step {stepIndex + 1} of {steps.length}
+          </p>
+          <div aria-hidden className="h-[3px] w-full overflow-hidden rounded-pill bg-subtle">
+            <div className="h-full rounded-pill bg-line transition-[width] duration-(--dur-moderate) ease-out" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
+          </div>
+        </div>
       )}
       <h1 ref={headingRef} tabIndex={-1} className="text-3xl outline-none">
         {STEP_TITLES[step]}
@@ -308,6 +318,83 @@ function BookingFlowInner({ draft: d, ...props }: BookingFlowProps & { draft: Pa
         </button>
       )}
     </div>
+      <BookingSummary
+        service={service}
+        prices={props.prices}
+        zoneName={serviceable ? zoneName : null}
+        conditionName={conditionName}
+        slot={slot}
+        reservation={reservation}
+      />
+    </div>
+  );
+}
+
+/** Desktop "Your booking" summary — mirrors choices already made; amounts only from the server. */
+function BookingSummary({
+  service,
+  prices,
+  zoneName,
+  conditionName,
+  slot,
+  reservation,
+}: {
+  service: ServiceType | null;
+  prices: BookingFlowProps["prices"];
+  zoneName: string | null;
+  conditionName?: string;
+  slot: SlotDto | null;
+  reservation: ReservationDto | null;
+}) {
+  const price = service ? prices[service] : undefined;
+  return (
+    <aside aria-label="Your booking" className="hidden lg:block">
+      <div className="sticky top-28 flex flex-col gap-4 rounded-lg border border-hairline bg-card p-6">
+        <p className="eyebrow text-secondary">Your booking</p>
+        <dl className="flex flex-col gap-3 text-sm">
+          <div>
+            <dt className="text-secondary">Service</dt>
+            <dd className="font-semibold">{service ? SERVICES[service].name : "—"}</dd>
+          </div>
+          {zoneName && (
+            <div>
+              <dt className="text-secondary">Area</dt>
+              <dd>{zoneName}</dd>
+            </div>
+          )}
+          {conditionName && (
+            <div>
+              <dt className="text-secondary">For</dt>
+              <dd>{conditionName}</dd>
+            </div>
+          )}
+          {slot && (
+            <div>
+              <dt className="text-secondary">When</dt>
+              <dd>
+                {formatIstDate(new Date(slot.startsAt))}, {formatIstTime(new Date(slot.startsAt))}
+              </dd>
+            </div>
+          )}
+          <div className="border-t border-hairline pt-3">
+            <dt className="text-secondary">{reservation ? "Amount" : "Price"}</dt>
+            <dd className="text-lg">
+              {reservation ? (
+                <Amount paise={reservation.finalAmountPaise} />
+              ) : price ? (
+                <>
+                  {price.display === "from" ? "from " : ""}
+                  <Amount paise={price.amountPaise} />
+                </>
+              ) : (
+                "—"
+              )}
+            </dd>
+          </div>
+        </dl>
+        <p className="text-xs text-secondary">Not for emergencies — call {SITE.emergencyNumber}.</p>
+      </div>
+    </aside>
   );
 }
 
@@ -336,19 +423,20 @@ function ServiceStep({
   onContinue: () => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className="sr-only">Choose a service</legend>
       {(["HOME", "ONLINE"] as const).map((s) => (
         <label
           key={s}
           className="flex cursor-pointer items-start gap-4 rounded-lg border-[1.5px] border-hairline bg-card p-5 has-checked:border-control has-checked:shadow-1"
         >
-          <input type="radio" name="service" className="mt-1.5 size-5 accent-(--color-action-primary-bg)" checked={value === s} onChange={() => onChoose(s)} />
-          <span className="flex flex-col gap-1">
+          <input type="radio" name="service" className="mt-1.5 size-5 shrink-0 accent-(--color-action-primary-bg)" checked={value === s} onChange={() => onChoose(s)} />
+          <span className="flex flex-1 flex-col gap-1">
             <span className="text-lg font-semibold">{SERVICES[s].name}</span>
             <span className="text-secondary">{SERVICES[s].summary}</span>
             <PriceLabel props={props} service={s} />
           </span>
+          {s === "HOME" ? <Home aria-hidden className="size-7 shrink-0 text-accent" /> : <Laptop aria-hidden className="size-7 shrink-0 text-accent" />}
         </label>
       ))}
       <Button className="mt-2 self-start" disabled={!value} onClick={onContinue}>
@@ -386,7 +474,7 @@ function LocationStep({
     }
     setChecking(true);
     try {
-      const r = await api<{ serviceable: boolean; zoneName?: string }>(`/api/serviceability?pincode=${pincode}`);
+      const r = await checkServiceability(pincode);
       onChecked(r.serviceable, r.zoneName ?? null);
     } catch (e) {
       setError(e instanceof ClientApiError ? e.message : "We couldn't check right now. Please try again.");
@@ -504,9 +592,7 @@ function WhenStep({
 
   useEffect(() => {
     let cancelled = false;
-    const q = new URLSearchParams({ service: SERVICES[service].param, date });
-    if (service === "HOME") q.set("pincode", pincode);
-    api<{ slots: SlotDto[] }>(`/api/availability?${q.toString()}`)
+    listSlots({ service: SERVICES[service].param, date, pincode: service === "HOME" ? pincode : undefined })
       .then((r) => !cancelled && setResult({ key: requestKey, slots: r.slots }))
       .catch((e) => !cancelled && setResult({ key: requestKey, error: e instanceof ClientApiError ? e.message : "We couldn't load times." }));
     return () => {
@@ -516,13 +602,13 @@ function WhenStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-2 font-semibold">Date</legend>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
           {days.map((d) => {
             const dt = new Date(`${d}T12:00:00+05:30`);
             return (
-              <label key={d} className="flex min-h-16 min-w-16 shrink-0 cursor-pointer flex-col items-center justify-center rounded-md border-[1.5px] border-hairline bg-card px-3 has-checked:border-control has-checked:bg-subtle">
+              <label key={d} className="relative flex min-h-16 min-w-16 shrink-0 cursor-pointer flex-col items-center justify-center rounded-md border-[1.5px] border-hairline bg-card px-3 has-checked:border-control has-checked:bg-subtle">
                 <input type="radio" name="date" className="sr-only" checked={date === d} onChange={() => onDate(d)} />
                 <span className="text-sm text-secondary">{dt.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" })}</span>
                 <span className="font-semibold">{dt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</span>
@@ -532,7 +618,7 @@ function WhenStep({
         </div>
       </fieldset>
 
-      <fieldset aria-busy={slots === null && !error}>
+      <fieldset className="min-w-0" aria-busy={slots === null && !error}>
         <legend className="mb-2 font-semibold">Time on {formatIstDate(new Date(`${date}T12:00:00+05:30`))}</legend>
         {error && (
           <Alert tone="error" title="Times couldn't be loaded">
@@ -547,7 +633,7 @@ function WhenStep({
         {slots && slots.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {slots.map((s) => (
-              <label key={s.id} className="flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] border-hairline bg-card px-3 font-semibold has-checked:border-control has-checked:bg-subtle">
+              <label key={s.id} className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] border-hairline bg-card px-3 font-semibold has-checked:border-control has-checked:bg-subtle">
                 <input type="radio" name="slot" className="sr-only" checked={slot?.id === s.id} onChange={() => onSlot(s)} />
                 {formatIstTime(new Date(s.startsAt))}
               </label>
@@ -608,9 +694,7 @@ function DetailsStep({
     const key = idempotencyKey ?? crypto.randomUUID();
     setIdempotencyKey(key);
     try {
-      const reservation = await api<ReservationDto>("/api/bookings", {
-        method: "POST",
-        body: JSON.stringify({
+      const reservation = await createReservation({
           idempotencyKey: key,
           service: SERVICES[service].param,
           slotId: slot.id,
@@ -626,7 +710,6 @@ function DetailsStep({
           familyConsent: details.relation === "FAMILY" ? details.familyConsent : undefined,
           turnstileToken,
           source: "book",
-        }),
       });
       onReserved(reservation);
     } catch (e) {
@@ -686,9 +769,10 @@ function ReviewStep({
   const handleExpire = useCallback(() => setExpired(true), []);
   const conditionName = props.conditions.find((c) => c.slug === condition)?.name;
 
+  const payments = getPaymentClient(props.paymentsConfigured);
   useEffect(() => {
-    if (props.paymentsConfigured) loadCheckout().catch(() => setError("The payment window couldn't load. Check your connection and try again."));
-  }, [props.paymentsConfigured]);
+    payments.prepare().catch(() => setError("The payment window couldn't load. Check your connection and try again."));
+  }, [payments]);
 
   const confirmationUrl = `/booking/${reservation.bookingRef}?t=${encodeURIComponent(reservation.accessToken)}`;
 
@@ -696,41 +780,33 @@ function ReviewStep({
     setError(null);
     setPaying(true);
     try {
-      const order = await api<CheckoutOrderDto>(`/api/bookings/${reservation.bookingRef}/order`, { method: "POST", token: reservation.accessToken });
-      await loadCheckout();
+      const order = await createOrder(reservation.bookingRef, reservation.accessToken);
       track("payment_started", { service: SERVICES[service].param });
-      openCheckout({
-        keyId: order.keyId,
-        orderId: order.razorpayOrderId,
-        amountPaise: order.amountPaise,
-        currency: order.currency,
-        businessName: props.businessName,
-        description: SERVICES[service].name,
-        prefill: order.prefill,
-        bookingRef: order.bookingRef,
-        themeColor: tokenColor("--color-bg-inverse"),
-        timeoutSeconds: props.checkoutTimeoutSeconds,
-        onSuccess: async (response) => {
-          try {
-            await api("/api/payments/verify", {
-              method: "POST",
-              body: JSON.stringify({ ref: reservation.bookingRef, token: reservation.accessToken, ...response }),
-            });
-          } catch {
-            // The confirmation page polls the server; webhook/reconciliation settle the booking.
-          }
-          track("payment_success", { service: SERVICES[service].param });
-          onConfirmedNavigate(confirmationUrl);
+      await payments.start(
+        order,
+        { businessName: props.businessName, description: SERVICES[service].name, timeoutSeconds: props.checkoutTimeoutSeconds },
+        {
+          // The gateway response is UNVERIFIED. Only the server's verification (or webhook) confirms the booking.
+          onGatewayResponse: async (response) => {
+            try {
+              const verified = await verifyPayment({ ref: reservation.bookingRef, token: reservation.accessToken, ...response });
+              if (verified.paymentStatus === "SUCCESS") track("payment_success", { service: SERVICES[service].param });
+            } catch {
+              // The confirmation page polls the server; webhook/reconciliation settle the booking.
+            }
+            onConfirmedNavigate(confirmationUrl);
+          },
+          onDismiss: () => {
+            setPaying(false);
+            setError(`Payment not completed. Your slot is held until ${formatIstTime(new Date(reservation.holdExpiresAt))}.`);
+          },
+          onFailure: (message) => {
+            setPaying(false);
+            track("payment_failed", { service: SERVICES[service].param });
+            setError(`${message} You can try again while your slot is held.`);
+          },
         },
-        onDismiss: () => {
-          setPaying(false);
-          setError(`Payment not completed. Your slot is held until ${formatIstTime(new Date(reservation.holdExpiresAt))}.`);
-        },
-        onFailure: (message) => {
-          track("payment_failed", { service: SERVICES[service].param });
-          setError(`${message} You can try again while your slot is held.`);
-        },
-      });
+      );
     } catch (e) {
       setPaying(false);
       if (e instanceof ClientApiError && e.code === "HOLD_EXPIRED") setExpired(true);
@@ -841,9 +917,7 @@ function CallbackForm({
     setSubmitting(true);
     setApiError(null);
     try {
-      await api("/api/leads", {
-        method: "POST",
-        body: JSON.stringify({
+      await createLead({
           service: SERVICES[service].param,
           name: details.name,
           phone: details.phone,
@@ -857,7 +931,6 @@ function CallbackForm({
           consent: details.consent,
           turnstileToken,
           source: "book",
-        }),
       });
       onDone();
     } catch (e) {
