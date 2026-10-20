@@ -119,6 +119,7 @@ This document is the **canonical owner of the route list** (§4). Every other do
 | `POST /api/quote` | Authoritative price breakdown | Public | Firewall rate limit; zod |
 | `POST /api/bookings` | Create booking in `RESERVED` with a slot hold | Public | Turnstile, idempotency key, per-phone/IP hold limit, zod |
 | `POST /api/bookings/[ref]/order` | Create or reuse the Razorpay order | Public | Booking access token |
+| `POST /api/bookings/[ref]/hold` | "Need more time?": extend an unexpired hold once, in its last 5 minutes (WCAG 2.2.1) | Public | Booking access token; single `hold_extended` allowance |
 | `POST /api/payments/verify` | Verify checkout signature and fetch the payment from Razorpay | Public | Booking access token |
 | `POST /api/webhooks/razorpay` | Razorpay events | Razorpay | `X-Razorpay-Signature` HMAC; event-id dedupe |
 | `GET /api/bookings/[ref]/status` | Status for the confirmation page | Public | Booking access token |

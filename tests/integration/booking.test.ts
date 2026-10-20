@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { generateSlots, listAvailableSlots } from "@/lib/booking/availability";
 import { expireLapsedHolds } from "@/lib/booking/expire";
-import { createReservation, MAX_ACTIVE_HOLDS_PER_PHONE } from "@/lib/booking/holds";
+import { createReservation, extendHold, MAX_ACTIVE_HOLDS_PER_PHONE } from "@/lib/booking/holds";
 import { createLead } from "@/lib/booking/leads";
 import { checkServiceability } from "@/lib/booking/serviceability";
 import { toIstDate } from "@/lib/booking/time";
@@ -141,6 +141,43 @@ describe("reservations (slot holds)", () => {
       ),
     ).rejects.toMatchObject({ code: "HOME_CHECKOUT_DISABLED" });
     expect(await h.ctx.db.select().from(bookings)).toHaveLength(0);
+  });
+});
+
+describe("hold extension — \"Need more time?\" (WCAG 2.2.1)", () => {
+  const minutes = (n: number) => n * 60_000;
+
+  it("extends once in the final minutes, audit-logs it, and refuses a second extension", async () => {
+    const slot = await createOnlineSlot(h);
+    const r = await createReservation(h.ctx, reservationInput(slot.id));
+    h.clock.now = new Date(r.holdExpiresAt.getTime() - minutes(3));
+
+    const { holdExpiresAt } = await extendHold(h.ctx, r.bookingRef, r.accessToken);
+    expect(holdExpiresAt.getTime()).toBe(h.clock.now.getTime() + minutes(h.ctx.holdMinutes));
+    const [row] = await h.ctx.db.select().from(bookings).where(eq(bookings.bookingRef, r.bookingRef));
+    expect(row).toMatchObject({ bookingStatus: "RESERVED", holdExtended: true });
+    const audit = await h.ctx.db.select().from(auditLog).where(eq(auditLog.entityId, row.id));
+    expect(audit.some((a) => a.action === "hold_extended" && a.actor === "patient")).toBe(true);
+
+    h.clock.now = new Date(holdExpiresAt.getTime() - minutes(1));
+    await expect(extendHold(h.ctx, r.bookingRef, r.accessToken)).rejects.toMatchObject({ code: "HOLD_ALREADY_EXTENDED" });
+  });
+
+  it("refuses early, expired and unauthorised requests", async () => {
+    const slot = await createOnlineSlot(h);
+    const r = await createReservation(h.ctx, reservationInput(slot.id));
+    await expect(extendHold(h.ctx, r.bookingRef, r.accessToken)).rejects.toMatchObject({ code: "HOLD_EXTENSION_TOO_EARLY" });
+    await expect(extendHold(h.ctx, r.bookingRef, "wrong-token")).rejects.toMatchObject({ status: 404 });
+    h.clock.now = new Date(r.holdExpiresAt.getTime() + 1);
+    await expect(extendHold(h.ctx, r.bookingRef, r.accessToken)).rejects.toMatchObject({ code: "HOLD_EXPIRED" });
+  });
+
+  it("allows only one of two concurrent extension requests", async () => {
+    const slot = await createOnlineSlot(h);
+    const r = await createReservation(h.ctx, reservationInput(slot.id));
+    h.clock.now = new Date(r.holdExpiresAt.getTime() - minutes(2));
+    const results = await Promise.allSettled([extendHold(h.ctx, r.bookingRef, r.accessToken), extendHold(h.ctx, r.bookingRef, r.accessToken)]);
+    expect(results.filter((x) => x.status === "fulfilled")).toHaveLength(1);
   });
 });
 

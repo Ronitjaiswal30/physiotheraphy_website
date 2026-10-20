@@ -39,6 +39,8 @@ export interface ReservationDto {
   holdExpiresAt: string;
   finalAmountPaise: number;
   currency: "INR";
+  /** Client-side only: set once "Need more time?" has been used (the server enforces the single extension). */
+  holdExtended?: boolean;
 }
 
 export interface CheckoutOrderDto {

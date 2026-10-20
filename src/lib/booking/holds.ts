@@ -14,6 +14,7 @@ import { loadOffers, loadPricingRules } from "@/lib/pricing/repository";
 import type { Quote } from "@/lib/pricing/types";
 import { encryptNotes, generateBookingRef, hashAccessToken, hmacSha256Hex } from "@/lib/security/crypto";
 
+import { authorizeBookingAccess } from "./access";
 import { usedCapacitySql } from "./availability";
 import { includeDevFixtures, type DomainContext } from "./context";
 import { checkServiceability } from "./serviceability";
@@ -210,4 +211,37 @@ export async function createReservation(ctx: DomainContext, input: ReservationIn
       reused: false,
     };
   });
+}
+
+/** The patient may ask for more time only in the hold's final minutes (WCAG 2.2.1). */
+export const HOLD_EXTENSION_WINDOW_MS = 5 * 60_000;
+
+/**
+ * "Need more time?" — extends an unexpired hold once, to `holdMinutes` from now
+ * (WEBSITE_IMPLEMENTATION_PLAN §20, PRE_IMPLEMENTATION_REVIEW I-27). Shares the
+ * single `hold_extended` allowance with the payment-pending extension (§9.2), so
+ * a hold can never be extended more than once in total.
+ */
+export async function extendHold(ctx: DomainContext, ref: string, token: string | null | undefined): Promise<{ holdExpiresAt: Date }> {
+  const booking = await authorizeBookingAccess(ctx.db, ctx.bookingTokenPepper, ref, token);
+  const now = ctx.now();
+  if (booking.bookingStatus !== "RESERVED" || booking.holdExpiresAt <= now) {
+    throw new ApiError(409, "HOLD_EXPIRED", "This hold has already ended. Please choose a time again.");
+  }
+  if (booking.holdExtended) throw new ApiError(409, "HOLD_ALREADY_EXTENDED", "This hold has already been extended once.");
+  if (booking.holdExpiresAt.getTime() - now.getTime() > HOLD_EXTENSION_WINDOW_MS) {
+    throw new ApiError(409, "HOLD_EXTENSION_TOO_EARLY", "You can ask for more time in the last few minutes of your hold.");
+  }
+
+  const holdExpiresAt = new Date(now.getTime() + ctx.holdMinutes * 60_000);
+  // Conditional update: a concurrent payment, expiry or second click cannot double-extend.
+  const updated = await ctx.db
+    .update(bookings)
+    .set({ holdExpiresAt, holdExtended: true, updatedAt: now })
+    .where(and(eq(bookings.id, booking.id), eq(bookings.bookingStatus, "RESERVED"), eq(bookings.holdExtended, false), gt(bookings.holdExpiresAt, now)))
+    .returning({ id: bookings.id });
+  if (updated.length === 0) throw new ApiError(409, "HOLD_ALREADY_EXTENDED", "This hold has already been extended once.");
+
+  await ctx.db.insert(auditLog).values({ actor: "patient", entity: "booking", entityId: booking.id, action: "hold_extended", reason: "patient requested more time" });
+  return { holdExpiresAt };
 }

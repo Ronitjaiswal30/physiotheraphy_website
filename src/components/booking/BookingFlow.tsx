@@ -15,7 +15,7 @@ import { track } from "@/lib/analytics/events";
 import { addDays, formatIstDate, formatIstTime } from "@/lib/booking/time";
 import type { ServiceType } from "@/lib/domain/states";
 
-import { checkServiceability, createLead, createOrder, createReservation, listSlots, verifyPayment } from "./booking-adapter";
+import { checkServiceability, createLead, createOrder, createReservation, extendHold, listSlots, verifyPayment } from "./booking-adapter";
 import { ClientApiError, type ReservationDto, type SlotDto } from "./client-api";
 import { HoldCountdown } from "./HoldCountdown";
 import { PatientFields, validateDetails } from "./PatientFields";
@@ -279,6 +279,7 @@ function BookingFlowInner({ draft: d, ...props }: BookingFlowProps & { draft: Pa
           condition={condition}
           details={details}
           reservation={reservation}
+          onHoldExtended={(holdExpiresAt) => setReservation({ ...reservation, holdExpiresAt, holdExtended: true })}
           onExpired={() => {
             setReservation(null);
             setIdempotencyKey(null);
@@ -750,6 +751,7 @@ function ReviewStep({
   condition,
   details,
   reservation,
+  onHoldExtended,
   onExpired,
   onFindNewTime,
   onConfirmedNavigate,
@@ -760,6 +762,7 @@ function ReviewStep({
   condition: string;
   details: PatientDetails;
   reservation: ReservationDto;
+  onHoldExtended: (holdExpiresAt: string) => void;
   onExpired: () => void;
   onFindNewTime: () => void;
   onConfirmedNavigate: (url: string) => void;
@@ -774,6 +777,18 @@ function ReviewStep({
   useEffect(() => {
     payments.prepare().catch(() => setError("The payment window couldn't load. Check your connection and try again."));
   }, [payments]);
+
+  async function requestMoreTime() {
+    setError(null);
+    try {
+      const { holdExpiresAt } = await extendHold(reservation.bookingRef, reservation.accessToken);
+      onHoldExtended(holdExpiresAt);
+    } catch (e) {
+      if (e instanceof ClientApiError && e.code === "HOLD_ALREADY_EXTENDED") onHoldExtended(reservation.holdExpiresAt);
+      if (e instanceof ClientApiError && e.code === "HOLD_EXPIRED") setExpired(true);
+      setError(e instanceof ClientApiError ? e.message : "We couldn't add more time. Please try again.");
+    }
+  }
 
   const confirmationUrl = `/booking/${reservation.bookingRef}?t=${encodeURIComponent(reservation.accessToken)}`;
 
@@ -863,7 +878,12 @@ function ReviewStep({
         </dd>
       </dl>
 
-      <HoldCountdown expiresAt={reservation.holdExpiresAt} onExpire={handleExpire} />
+      <HoldCountdown
+        expiresAt={reservation.holdExpiresAt}
+        onExpire={handleExpire}
+        canExtend={!reservation.holdExtended && !paying}
+        onExtend={requestMoreTime}
+      />
 
       {/* Cancellation & refund policy is not yet defined by CORE (BUSINESS_RULES P-4). */}
       <p className="text-sm text-secondary">Cancellation and refund terms will be published before online booking opens to patients.</p>

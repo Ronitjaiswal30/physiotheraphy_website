@@ -76,6 +76,11 @@ export function createOrder(ref: string, token: string) {
   return api<CheckoutOrderDto>(`/api/bookings/${encodeURIComponent(ref)}/order`, { method: "POST", token });
 }
 
+/** POST /api/bookings/[ref]/hold — "Need more time?" (once, in the hold's last minutes). */
+export function extendHold(ref: string, token: string) {
+  return api<{ holdExpiresAt: string }>(`/api/bookings/${encodeURIComponent(ref)}/hold`, { method: "POST", token });
+}
+
 /** POST /api/payments/verify — server verifies; the browser never confirms a booking itself. */
 export function verifyPayment(body: { ref: string; token: string; razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) {
   return api<{ bookingStatus: string | null; paymentStatus: string | null; processing: boolean }>("/api/payments/verify", {
