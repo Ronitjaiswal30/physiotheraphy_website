@@ -298,6 +298,9 @@ A CI check fails the production build if any `PLACEHOLDER` string or `[REQUIRES 
 | Offscreen | The canvas stops rendering when not intersecting; the WebGL context is kept for a quick return |
 | Draw calls | ≤ 12 |
 
+### 8.5a Implementation note (2026-10-20)
+Built as specified in `src/lib/device/capability.ts`, `src/components/finder/Atlas3DGate.tsx` and `src/components/three/*`. Until the artist's model exists (A-3D-*), the scene uses a **procedural, PROVISIONAL mannequin** (`src/components/three/mannequin.ts`: one merged body mesh + nine region meshes; ≤ 11 draw calls) and a matcap painted at runtime from the `--atlas3d-*` component tokens, so no model or texture is downloaded (3D chunk: 238 KB gz). Swapping in the GLB keeps the `AtlasModel` shape. Drei is not used.
+
 ### 8.6 Asset pipeline
 `gltf-transform`: dedup → weld → simplify (LOD1) → meshopt (or Draco) → KTX2 (UASTC for AO) → resize textures. Run as an npm script; the outputs are committed to `public/models/atlas/` with a size-check CI step.
 

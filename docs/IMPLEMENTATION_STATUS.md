@@ -1,10 +1,11 @@
 # CORE — Implementation Status
 
-> **Updated:** 2026-10-06
+> **Updated:** 2026-10-20
 > **Milestone 1 — transactional foundation:** ✅ committed as `7857405` (`feat: transactional foundation`).
 > **Milestone 2 — real Razorpay TEST + staging verification:** ⚠️ **IN PROGRESS / BLOCKED on credentials.** Code and local verification are complete; real Razorpay, webhook and Supabase checks are **NOT RUN** (see §11 and [TRANSACTIONAL_VERIFICATION.md](TRANSACTIONAL_VERIFICATION.md)).
 > **Milestone 3 — frontend-first launch:** ✅ public website built (§12). **Re-prioritised by the project owner on 2026-10-06:** frontend work proceeds while the external transactional gates (Razorpay TEST, webhook, Supabase staging, Supabase MFA) remain **open and unverified** — they are not claimed as passed.
-> **Still blocked:** the full 3D Body Atlas (until the 2D experience is stable) and live payments (until the §11 gates pass).
+> **Milestone 4 — roadmap completion pass (2026-10-20):** ✅ every remaining step that can be built without CORE input or external accounts (§13): hold extension, admin availability/offers/audit, CI, reduce-motion switch, complete structured data + share image, and the progressive 3D Body Atlas (with a **provisional procedural model** until the artist's asset exists).
+> **Still blocked:** live payments (until the §11 gates pass) and everything listed in §13.4 that needs CORE, a lawyer, an artist, accounts or real devices.
 > Source of truth for design and architecture remains the planning documents in `docs/`.
 
 ---
@@ -329,3 +330,48 @@ Logo/brand colours & fonts (tokens + Wordmark + icon are provisional) · clinica
 
 ### 12.6 Remaining backend integrations (unchanged gates)
 Real Razorpay TEST payment · real webhook · Supabase staging + Supabase-backed admin MFA · then live-payment enablement. See §11 and TRANSACTIONAL_VERIFICATION.md.
+
+---
+
+## 13. Milestone 4 — Roadmap completion pass (2026-10-20)
+
+Built on the unchanged booking/payment core. Each item is its own commit.
+
+### 13.1 Delivered
+| Roadmap step | Delivered | Commit |
+|---|---|---|
+| 1 | GitHub Actions CI: verify job (typecheck, lint, literal/route/schema guards, unit + integration) → build, client-bundle secret scan with probe values, Playwright E2E | `ci: add github actions pipeline` |
+| 3 / 8 | Footer **Reduce motion** switch: `<html data-motion="reduce">`, stored per browser, applied before first paint; every CSS motion primitive and the `motion-reduce:` variant honour it; the OS setting always wins | `feat: add site reduce-motion switch in the footer` |
+| 9 | **3D Body Atlas** (progressive enhancement): capability tiers (`src/lib/device/capability.ts`), `Atlas3DGate` (2D first → near-viewport + idle → `next/dynamic` → cross-fade), `AtlasCanvas` (demand frameloop, DPR [1, 1.5], matcap from tokens, no lights/shadows, back regions turn the figure, vertical-axis drag only), FPS guard, 8 s timeout, context-loss and error-boundary fallbacks, session flag, mobile opt-in sheet with an accessible area list | `feat: add progressive 3d body atlas with fallbacks` |
+| 11 | **"Need more time?"** (WCAG 2.2.1): `POST /api/bookings/[ref]/hold` extends an unexpired hold once in its last 5 minutes; token-checked, conditional update, audit-logged; shares the single `hold_extended` allowance with the payment-pending extension | `feat: add "need more time?" hold extension (wcag 2.2.1)` |
+| 14 | `/admin/availability` (working hours + closed dates; changes publish/close/reopen slots immediately and report bookings that keep their time), `/admin/offers` (read-only), `/admin/audit` (searchable; a booking reference finds its history) | `feat: add admin availability, offers and audit pages` |
+| 16 | `src/lib/seo/schema.ts`: Physiotherapy (+ MedicalClinic only with a clinic address), WebSite, Service (+ Offer only for `ACTIVE` prices), MedicalWebPage for published conditions only, Person + credentials, BreadcrumbList, FAQPage; default Open Graph image generated from primitive tokens | `feat: add structured data builders and open graph image` |
+| 18 | Page CSS inlined (removes the render-blocking stylesheet request) | `perf: inline page css to remove the render-blocking stylesheet` |
+
+### 13.2 Fixes found during this pass
+- `sr-only` text inside table scroll wrappers escaped clipping and widened mobile admin pages to 677 px → wrappers are `relative`. The E2E overflow assertion compared `scrollWidth` with `innerWidth`, which also grows when a phone zooms out, so it could never fail; it now compares with the emulated viewport (public and admin pages).
+- A page-level `openGraph` replaced the root share image on every inner page → `pageMetadata()` references it explicitly.
+- `@react-three/fiber` registers three.js JSX elements globally, which collapsed `Reveal`'s open-ended `as: ElementType` to `never` → limited to HTML containers.
+
+### 13.3 Verification (final run)
+| Check | Result |
+|---|---|
+| Typecheck · lint · literal guard · route validation · schema check | ✅ |
+| Unit + integration | ✅ **115 / 115** (12 files) |
+| Browser E2E (mobile Pixel 7 + desktop Chrome) incl. axe on public **and admin** pages, 3D fallbacks, initial-JS check | ✅ **58 passed · 8 skipped** (2 real-Razorpay tests need TEST keys; the rest are project-specific: mobile-only or desktop-only) |
+| Production build · client-bundle secret scan (5 probe secrets) | ✅ 0 warnings · clean |
+| 3D chunk | 238 KB gz, loaded only on demand; **not** in the initial JS of `/` (E2E-asserted) |
+
+### 13.4 Not done in this pass — needs people, accounts or devices (unchanged blockers)
+| Item | Roadmap | Needs |
+|---|---|---|
+| Real Razorpay TEST run, webhook, Supabase staging + MFA | 12, 14 | Accounts and keys (§11.4) |
+| Artist's 3D model + `gltf-transform` pipeline + asset size check | 9 | A-3D-1…7. The procedural mannequin in `src/components/three/mannequin.ts` is marked PROVISIONAL and is replaced by keeping the `AtlasModel` shape |
+| Real low-end Android 3D check | 9, 18 | A device |
+| Lawyer-approved legal texts, data-retention job, cancellation summary at Review | 15 | C-LG-5…9, P-4 (retention period unknown — nothing invented) |
+| Search Console, real `areaServed` | 16 | Domain (C-BR-7), service areas (C-SA-3) |
+| Manual NVDA / VoiceOver / TalkBack audit | 17 | Human testers |
+| WebPageTest on a real mid-range phone; static/ISR rendering of public pages | 18 | Staging Postgres (PGlite cannot serve parallel build workers) |
+| `/_dev/ui` primitives page | 2 | Not built: Next.js treats `_`-prefixed folders as private (non-routable); the live pages and axe runs cover the primitives |
+| Prettier formatting of the existing codebase | 1 | A one-off `npm run format` commit (101 files differ); `format:check` is left out of CI until then |
+
