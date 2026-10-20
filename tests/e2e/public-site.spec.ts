@@ -26,7 +26,8 @@ test.describe("public website", () => {
       expect(response?.status(), path).toBe(200);
       await expect(page.locator("h1"), path).toHaveCount(1);
       await expect(page.locator("main#main"), path).toHaveCount(1);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      // Compare with the emulated viewport: a mobile page that overflows zooms out, which also widens innerWidth.
+      const overflow = (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width;
       expect(overflow, `${path} horizontal overflow`).toBeLessThanOrEqual(0);
     }
   });
@@ -106,4 +107,29 @@ test.describe("mobile navigation", () => {
     await page.goto("/");
     await expect(page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "Book Consultation" })).toBeVisible();
   });
+
+  test("the footer reduce-motion switch stops CSS motion and is remembered", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Reduce motion" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    const animated = await page.evaluate(() => [...document.querySelectorAll(".breathe, .study-rise")].some((el) => getComputedStyle(el).animationName !== "none"));
+    expect(animated).toBe(false);
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    await page.getByRole("button", { name: "Reduce motion" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
+  });
+
+  test("with the OS reduced-motion setting, the switch defers to the device", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByText("Motion is reduced by your device setting.")).toBeVisible();
+    await context.close();
+  });
 });
+

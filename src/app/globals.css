@@ -3,6 +3,16 @@
 @import "../styles/tokens/semantic.css";
 @import "../styles/tokens/components.css";
 
+/* `motion-reduce:` also applies when the site's reduce-motion toggle is on (<html data-motion="reduce">). */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion="reduce"] *) {
+    @slot;
+  }
+}
+
 /*
  * Tailwind exposes SEMANTIC tokens only. Default palettes and font stacks are
  * cleared so components cannot use literal colours (bg-red-500 etc.) or fonts.
@@ -131,21 +141,23 @@
 /*
  * Motion primitives in CSS (DESIGN_DIRECTION §7). Progressive enhancement only:
  * without support, or with reduced motion, everything is simply shown.
+ * Reduced motion = the OS setting OR the site toggle in the footer
+ * (`<html data-motion="reduce">`, set by MotionToggle before first paint).
  */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .reveal {
+    :root:not([data-motion="reduce"]) .reveal {
       animation: core-fade-up linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
     }
   }
-  .card-hover {
+  :root:not([data-motion="reduce"]) .card-hover {
     transition:
       box-shadow var(--dur-base) var(--ease-standard),
       border-color var(--dur-base) var(--ease-standard);
   }
-  .card-hover:hover {
+  :root:not([data-motion="reduce"]) .card-hover:hover {
     box-shadow: var(--shadow-2);
   }
 }
@@ -172,23 +184,23 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .draw-line {
+    :root:not([data-motion="reduce"]) .draw-line {
       animation: core-draw linear both;
       animation-timeline: view();
       animation-range: entry 10% cover 45%;
     }
-    .joint-sweep {
+    :root:not([data-motion="reduce"]) .joint-sweep {
       animation: core-joint-sweep linear both;
       animation-timeline: view();
       animation-range: entry 10% cover 45%;
     }
   }
   /* breathe — paced 10 s loop (4 s in, 6 s out); composited transform only. */
-  .breathe {
+  :root:not([data-motion="reduce"]) .breathe {
     animation: core-breathe 10s var(--ease-breath) infinite;
   }
   /* conditionFocus — the finder's summary card entering. */
-  .focus-in {
+  :root:not([data-motion="reduce"]) .focus-in {
     animation: core-fade-up var(--dur-moderate) var(--ease-out) both;
   }
 }
@@ -235,16 +247,16 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   @supports (d: path("M0 0")) {
-    .study-rise {
+    :root:not([data-motion="reduce"]) .study-rise {
       animation: core-rise 1.8s var(--ease-out) 0.5s both;
     }
-    .study-rise-head {
+    :root:not([data-motion="reduce"]) .study-rise-head {
       animation: core-rise-head 1.8s var(--ease-out) 0.5s both;
     }
-    .study-appear {
+    :root:not([data-motion="reduce"]) .study-appear {
       animation: core-appear 0.6s ease-out 1.2s both;
     }
-    .study-draw {
+    :root:not([data-motion="reduce"]) .study-draw {
       stroke-dasharray: 1;
       animation: core-draw 0.9s var(--ease-out) 1.9s both;
     }

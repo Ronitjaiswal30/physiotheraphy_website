@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/Wordmark";
+import { MotionToggle } from "@/components/motion/MotionToggle";
 import { FOOTER_NAV } from "@/content/navigation";
 import { SITE, telHref, whatsappHref } from "@/content/site";
 
 import { Container } from "./Container";
 
-/** Footer: navigation, contact (only when CORE has supplied it), legal links and the emergency notice. */
+/** Footer: navigation, contact (only when CORE has supplied it), legal links, the emergency notice and the reduce-motion switch. */
 export function SiteFooter() {
   const phone = telHref(SITE.phone);
   const whatsapp = whatsappHref(SITE.whatsapp);
@@ -69,7 +70,10 @@ export function SiteFooter() {
             </a>{" "}
             or go to the nearest emergency department. Information on this website is general and is not a diagnosis.
           </p>
-          <p className="shrink-0">© {new Date().getFullYear()} {SITE.name}</p>
+          <div className="flex shrink-0 flex-col gap-2 md:items-end">
+            <MotionToggle />
+            <p>© {new Date().getFullYear()} {SITE.name}</p>
+          </div>
         </div>
       </Container>
     </footer>

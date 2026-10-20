@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 
 import { SkipLink } from "@/components/layout/SkipLink";
+import { MOTION_BOOTSTRAP } from "@/components/motion/motion-preference";
 import { SITE } from "@/content/site";
 
 import "./globals.css";
@@ -30,7 +31,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    // suppressHydrationWarning: MOTION_BOOTSTRAP may set data-motion on <html> before hydration.
+    <html lang="en-IN" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_BOOTSTRAP }} />
+      </head>
       <body className="min-h-dvh antialiased">
         <SkipLink />
         {children}

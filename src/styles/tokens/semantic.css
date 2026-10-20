@@ -92,7 +92,15 @@
   }
 }
 
-/* Reduced motion: honoured globally (DESIGN_DIRECTION §7.3). */
+/* Reduced motion: honoured globally (DESIGN_DIRECTION §7.3) — OS setting or the footer toggle. */
+:root[data-motion="reduce"] {
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-moderate: 0ms;
+  --dur-slow: 0ms;
+  --dur-line: 0ms;
+  --dur-camera: 0ms;
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
