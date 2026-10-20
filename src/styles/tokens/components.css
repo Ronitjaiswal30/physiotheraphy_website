@@ -11,4 +11,12 @@
   --atlas-region-hover: color-mix(in srgb, var(--p-spruce-500) 35%, transparent);
   --atlas-region-active-fill: color-mix(in srgb, var(--p-apricot-500) 45%, transparent);
   --atlas-region-active-outline: var(--p-apricot-700);
+
+  /* 3D atlas (DESIGN_DIRECTION §8). Plain colours only — WebGL cannot parse color-mix(); opacity is applied in the material. */
+  --atlas3d-clay-light: var(--p-bone-50);
+  --atlas3d-clay: var(--p-bone-200);
+  --atlas3d-clay-shade: var(--p-spruce-500);
+  --atlas3d-region-hover: var(--p-spruce-500);
+  --atlas3d-region-active: var(--p-apricot-500);
+  --atlas3d-region-rim: var(--p-apricot-700);
 }

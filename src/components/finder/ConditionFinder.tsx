@@ -12,6 +12,7 @@ import { track } from "@/lib/analytics/events";
 import { cn } from "@/lib/cn";
 import type { ServiceType } from "@/lib/domain/states";
 
+import { Atlas3DGate } from "./Atlas3DGate";
 import { BodyMap2D } from "./BodyMap2D";
 import type { FinderCondition, FinderData } from "./types";
 
@@ -119,7 +120,11 @@ export function ConditionFinder({ data }: { data: FinderData }) {
       >
         {/* Visual column */}
         <div className="flex flex-col lg:sticky lg:top-28 lg:self-start">
-          {lens === "body" && <BodyMap2D regions={data.regions} selected={region} onSelect={chooseRegion} available={available} />}
+          {lens === "body" && (
+            <Atlas3DGate regions={data.regions} selected={region} onSelect={chooseRegion} available={available}>
+              <BodyMap2D regions={data.regions} selected={region} onSelect={chooseRegion} available={available} />
+            </Atlas3DGate>
+          )}
           {lens === "neurological" && (
             <div className="bg-study-grid rounded-md p-6">
               <BalancePath />
