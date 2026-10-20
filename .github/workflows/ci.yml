@@ -1,0 +1,73 @@
+# CORE — continuous integration (BUILD_ROADMAP Step 1, §1 rule 4).
+# typecheck → lint → content/route/schema guards → unit + integration → build
+# → client-bundle secret scan → browser E2E (Chromium, mobile + desktop, axe).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check:literals
+      - run: npm run check:routes
+      - run: npm run db:check
+      - run: npm test
+
+  build:
+    name: Build, secret scan and E2E
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Probe values: the build must not leak any of them into .next/static.
+      # They are not real credentials and are used only by this job.
+      APP_ENV: development
+      RAZORPAY_KEY_SECRET: ci-probe-razorpay-secret-0f3a9c
+      RAZORPAY_WEBHOOK_SECRET: ci-probe-webhook-secret-7b21de
+      ADMIN_SESSION_SECRET: ci-probe-session-secret-ci-probe-session-0000
+      CRON_SECRET: ci-probe-cron-secret-5e8c11
+      BOOKING_TOKEN_PEPPER: ci-probe-pepper-ci-probe-pepper-ci-probe-0000
+      TURNSTILE_SECRET_KEY: ci-probe-turnstile-secret-a4d920
+      RESEND_API_KEY: ci-probe-resend-key-c7e5b3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check:client-secrets
+      - run: npx playwright install --with-deps chromium
+      # The E2E server overrides these with its own E2E-only values (playwright.config.ts).
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
