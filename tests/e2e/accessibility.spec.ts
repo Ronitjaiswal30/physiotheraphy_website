@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { adminLogin } from "./helpers";
+
 /** WCAG 2.2 A/AA automated checks (manual screen-reader passes remain a separate step — BUILD_ROADMAP Step 17). */
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -58,5 +60,13 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
     await page.getByRole("button", { name: "Check" }).click();
     await expect(page.getByRole("button", { name: "Request a call-back" })).toBeVisible();
     await scan(page, "book: unserved call-back form");
+  });
+
+  test("admin pages", async ({ page }) => {
+    await adminLogin(page);
+    for (const path of ["/admin", "/admin/bookings", "/admin/leads", "/admin/payments", "/admin/physiotherapists", "/admin/availability", "/admin/offers", "/admin/audit"]) {
+      await page.goto(path);
+      await scan(page, path);
+    }
   });
 });

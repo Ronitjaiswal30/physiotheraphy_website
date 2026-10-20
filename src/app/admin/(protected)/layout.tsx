@@ -13,6 +13,9 @@ const NAV = [
   { href: "/admin/leads", label: "Leads" },
   { href: "/admin/payments", label: "Payments" },
   { href: "/admin/physiotherapists", label: "Physiotherapists" },
+  { href: "/admin/availability", label: "Availability" },
+  { href: "/admin/offers", label: "Offers & pricing" },
+  { href: "/admin/audit", label: "Audit log" },
 ];
 
 export default async function ProtectedAdminLayout({ children }: { children: React.ReactNode }) {
