@@ -2,13 +2,16 @@ import { RecoveryLine } from "@/components/brand/RecoveryLine";
 import { Container } from "@/components/layout/Container";
 import { PageHero } from "@/components/layout/PageHero";
 import { CareTeam, WhyCore } from "@/components/home/TrustSections";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { LinkButton } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { RECOVERY_STEPS } from "@/content/care-process";
 import { DOMAINS } from "@/content/domains";
 import { BOOK_CTA } from "@/content/navigation";
 import { SITE } from "@/content/site";
+import { TEAM } from "@/content/team";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { personSchema } from "@/lib/seo/schema";
 
 export const metadata = pageMetadata({
   title: "About CORE",
@@ -41,6 +44,9 @@ export default function AboutPage() {
         </Container>
       </section>
       <CareTeam />
+      {TEAM.map((m) => (
+        <JsonLd key={m.name} data={personSchema(m)} />
+      ))}
     </>
   );
 }

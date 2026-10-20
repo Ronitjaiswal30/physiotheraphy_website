@@ -6,6 +6,7 @@ import { FAQ } from "@/content/faq";
 import { formatPaise } from "@/lib/pricing/format";
 import { getPublicPricing } from "@/lib/pricing/public";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { faqSchema } from "@/lib/seo/schema";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -35,17 +36,7 @@ export default async function FaqPage() {
           <FaqList items={FAQ} />
         </Container>
       </section>
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: FAQ.map((f) => ({
-            "@type": "Question",
-            name: f.question,
-            acceptedAnswer: { "@type": "Answer", text: faqPlainText(f.answer, priceText) },
-          })),
-        }}
-      />
+      <JsonLd data={faqSchema(FAQ.map((f) => ({ question: f.question, answer: faqPlainText(f.answer, priceText) })))} />
     </>
   );
 }

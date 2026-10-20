@@ -7,8 +7,8 @@ import { RecoverySection } from "@/components/home/RecoverySection";
 import { CareTeam, PatientJourney, WhyCore } from "@/components/home/TrustSections";
 import { WaysToStart } from "@/components/home/WaysToStart";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { DOMAINS } from "@/content/domains";
 import { SITE } from "@/content/site";
+import { organizationSchema, websiteSchema } from "@/lib/seo/schema";
 
 /**
  * Landing page — "The Recovery Line" narrative (WEBSITE_IMPLEMENTATION_PLAN §9):
@@ -34,16 +34,8 @@ export default function HomePage() {
       <FaqSection />
       <FinalCta />
       {/* Organisation data limited to verified facts — no address, phone or ratings until supplied. */}
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "Physiotherapy",
-          name: SITE.name,
-          alternateName: SITE.fullName,
-          url: process.env.NEXT_PUBLIC_SITE_URL,
-          knowsAbout: DOMAINS.map((d) => d.name),
-        }}
-      />
+      <JsonLd data={organizationSchema(SITE)} />
+      <JsonLd data={websiteSchema(SITE)} />
     </>
   );
 }

@@ -7,6 +7,7 @@ import { Rhythm } from "@/components/brand/Rhythm";
 import { WaysToStartInline } from "@/components/content/WaysToStartInline";
 import { Container } from "@/components/layout/Container";
 import { PageHero } from "@/components/layout/PageHero";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { CONDITIONS, conditionsByDomain, getCondition } from "@/content/conditions";
 import { getDomain } from "@/content/domains";
@@ -14,6 +15,7 @@ import { RECOVERY_STEPS } from "@/content/care-process";
 import { REGIONS } from "@/content/regions";
 import { SITE } from "@/content/site";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { conditionPageSchema } from "@/lib/seo/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +46,8 @@ export default async function ConditionPage({ params }: { params: Promise<{ slug
   const domain = getDomain(condition.domain);
   const regions = REGIONS.filter((r) => condition.regions.includes(r.id)).map((r) => r.label);
   const related = conditionsByDomain(condition.domain).filter((c) => c.slug !== condition.slug);
+  // Medical markup only once the page is clinician-reviewed (published); reviewer details arrive with that copy.
+  const schema = conditionPageSchema(condition, null);
 
   return (
     <>
@@ -110,6 +114,7 @@ export default async function ConditionPage({ params }: { params: Promise<{ slug
           </aside>
         </Container>
       </section>
+      {schema && <JsonLd data={schema} />}
     </>
   );
 }

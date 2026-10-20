@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { JsonLd } from "@/components/seo/JsonLd";
 import { cn } from "@/lib/cn";
+import { breadcrumbSchema } from "@/lib/seo/schema";
 
 import { Container } from "./Container";
 
@@ -13,7 +14,6 @@ export interface Crumb {
 
 /** Breadcrumb trail + BreadcrumbList structured data. The last crumb is the current page. */
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   return (
     <>
       <nav aria-label="Breadcrumb">
@@ -32,13 +32,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           ))}
         </ol>
       </nav>
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: items.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.label, item: `${base}${c.href}` })),
-        }}
-      />
+      <JsonLd data={breadcrumbSchema(items)} />
     </>
   );
 }

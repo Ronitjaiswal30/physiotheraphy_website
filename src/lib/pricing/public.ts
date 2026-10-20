@@ -18,6 +18,8 @@ export interface PublicPricing {
   activeOffers: Pick<OfferRecord, "id" | "name" | "kind" | "percent" | "paidSessions" | "bonusSessions">[];
   /** Whether a paid checkout exists for each service in the current payment mode. */
   checkoutEnabled: Record<ServiceType, boolean>;
+  /** Exact prices whose rule is ACTIVE (live) — the only prices published as a schema.org Offer. */
+  activePrices: Partial<Record<ServiceType, { amountPaise: number }>>;
 }
 
 async function load(): Promise<PublicPricing> {
@@ -35,6 +37,11 @@ async function load(): Promise<PublicPricing> {
       HOME: checkoutOpen && isServiceChargeable(rules, "HOME", mode),
       ONLINE: checkoutOpen && isServiceChargeable(rules, "ONLINE", mode),
     },
+    activePrices: Object.fromEntries(
+      rules
+        .filter((r) => r.status === "ACTIVE" && r.kind === "BASE" && r.amountPaise !== null && Object.keys(r.dimensions).length === 0)
+        .map((r) => [r.serviceType, { amountPaise: r.amountPaise as number }]),
+    ),
   };
 }
 

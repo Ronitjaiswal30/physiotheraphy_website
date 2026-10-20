@@ -131,5 +131,22 @@ test.describe("mobile navigation", () => {
     await expect(page.getByText("Motion is reduced by your device setting.")).toBeVisible();
     await context.close();
   });
+
+  test("structured data parses and every page has a share image", async ({ page, request }) => {
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      for (const b of blocks) expect(() => JSON.parse(b), path).not.toThrow();
+      const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+      expect(image, `${path} og:image`).toBeTruthy();
+    }
+    await page.goto("/");
+    const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((b) => JSON.parse(b)["@type"]);
+    expect(types).toEqual(expect.arrayContaining(["Physiotherapy", "WebSite"]));
+    const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+    const response = await request.get(new URL(image!).pathname);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("image/png");
+  });
 });
 

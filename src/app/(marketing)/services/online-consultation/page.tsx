@@ -4,12 +4,14 @@ import { Container } from "@/components/layout/Container";
 import { PageHero } from "@/components/layout/PageHero";
 import { Price } from "@/components/pricing/Price";
 import { BreathWave } from "@/components/brand/Rhythms";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { LinkButton } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { FAQ } from "@/content/faq";
 import { SERVICES } from "@/content/services";
 import { getPublicPricing } from "@/lib/pricing/public";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { serviceSchema } from "@/lib/seo/schema";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -19,7 +21,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function OnlineConsultationPage() {
-  const { checkoutEnabled } = await getPublicPricing();
+  const { checkoutEnabled, activePrices } = await getPublicPricing();
   // The steps describe the flow that is actually available in this environment.
   const steps = checkoutEnabled.ONLINE
     ? [
@@ -67,6 +69,7 @@ export default async function OnlineConsultationPage() {
           <FaqList items={FAQ.filter((f) => ["online-cost", "unsure", "family", "emergency"].includes(f.id))} />
         </Container>
       </section>
+      <JsonLd data={serviceSchema(SERVICES.ONLINE, activePrices.ONLINE ?? null)} />
     </>
   );
 }

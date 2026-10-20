@@ -7,6 +7,7 @@ import { PincodeCheck } from "@/components/home/PincodeCheck";
 import { Container } from "@/components/layout/Container";
 import { PageHero } from "@/components/layout/PageHero";
 import { Price } from "@/components/pricing/Price";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { LinkButton } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { DOMAINS } from "@/content/domains";
@@ -14,6 +15,7 @@ import { FAQ } from "@/content/faq";
 import { SERVICES } from "@/content/services";
 import { getPublicPricing } from "@/lib/pricing/public";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { serviceSchema } from "@/lib/seo/schema";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -23,7 +25,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function HomePhysiotherapyPage() {
-  const { checkoutEnabled } = await getPublicPricing();
+  const { checkoutEnabled, activePrices } = await getPublicPricing();
   // Describes the flow that actually exists today (BOOKING_PAYMENT_ARCHITECTURE §13.2):
   // while home prices are unconfirmed, home bookings are confirmed by call-back — no online payment.
   const steps = checkoutEnabled.HOME
@@ -103,6 +105,7 @@ export default async function HomePhysiotherapyPage() {
           <FaqList items={FAQ.filter((f) => ["home-cost", "area", "family", "emergency"].includes(f.id))} />
         </Container>
       </section>
+      <JsonLd data={serviceSchema(SERVICES.HOME, activePrices.HOME ?? null)} />
     </>
   );
 }
