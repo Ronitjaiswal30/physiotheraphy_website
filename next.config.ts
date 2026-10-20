@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // PGlite ships WASM + data files; keep it out of the server bundle (dev/test only).
   serverExternalPackages: ["@electric-sql/pglite"],
+  // The page CSS is small (Tailwind, ~11 KB gz); inlining removes the render-blocking
+  // stylesheet request that sits in front of the LCP text for first-time mobile visitors.
+  experimental: { inlineCss: true },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
