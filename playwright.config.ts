@@ -33,6 +33,14 @@ export default defineConfig({
       ADMIN_SESSION_SECRET: "e2e-session-secret-e2e-session-secret-0000",
       CRON_SECRET: "e2e-cron-secret-0000",
       NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
+      // CI's build job sets fake "probe" secrets so the client-bundle secret scan can
+      // look for them. They are not real credentials, so the E2E server must not use
+      // them: a fake Turnstile secret makes every form submission fail verification.
+      // Empty = unset (env schema), which development treats as "skip / not configured".
+      TURNSTILE_SECRET_KEY: "",
+      RESEND_API_KEY: "",
+      RAZORPAY_KEY_SECRET: "",
+      RAZORPAY_WEBHOOK_SECRET: "",
     },
   },
 });
